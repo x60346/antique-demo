@@ -1,21 +1,26 @@
 <!doctype html>
 <html lang="zh-Hant">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#172e35"><title>古物走私商｜棋盤試玩</title><link rel="stylesheet" href="./src/style.css"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#172e35"><title>古物走私商｜馬賽試玩</title><link rel="stylesheet" href="./src/style.css"></head>
 <body>
-<header class="top"><div class="brand"><span class="brand-mark" aria-hidden="true">⚓</span><div><h1>古物走私商</h1><p>馬賽 · 棋盤操作原型</p></div></div><span class="version">階段 1　/　v0.1.0</span></header>
+<header class="top"><div class="brand"><span class="brand-mark" aria-hidden="true">⚓</span><div><h1>古物走私商</h1><p>馬賽 · 最小玩法循環</p></div></div><div class="header-right"><div class="cash-block"><span>貨款</span><strong id="cash">10</strong></div><span class="version">階段 2 / v0.2.0</span></div></header>
 <main>
-  <div class="toolbar"><div><h2>整理貨物</h2><p>拖曳物品至另一格，或點選物品後再點選目的格。</p></div><div class="buttons"><button id="full" class="secondary">滿格測試</button><button id="reset" class="secondary">重置測試</button></div></div>
+  <div class="toolbar"><div><h2 id="scene-title">開店</h2><p id="scene-hint">拖曳物品至另一格，或點選物品後再點選目的格。</p></div><div class="buttons scene-actions"><button id="scene-secondary" class="secondary" hidden>繼續探索</button><button id="scene-primary" class="primary">前往沿岸漁灣</button></div></div>
+  <section id="trade" class="trade-row" aria-label="交易櫃檯">
+    <div class="trade-card panel"><div class="trade-icon" aria-hidden="true">🔪</div><div class="trade-body"><h3>常設工具店</h3><p id="buy-description">小刀 · 6 貨款</p><div class="trade-actions"><label for="destination">放入</label><select id="destination"><option value="bag">背包</option><option value="cabin">船艙</option></select><button id="buy" class="primary">購入小刀</button></div></div></div>
+    <div class="trade-card panel"><div class="trade-icon" aria-hidden="true">🧔</div><div class="trade-body"><h3>退休漁民</h3><p id="buyer-dialogue">有麻繩或舊漁具嗎？</p><div class="trade-actions"><span id="sale-preview">先點選欲售物品</span><button id="sell" class="primary" disabled>販售選取物品</button></div></div></div>
+  </section>
+  <div class="explore-note" id="explore-note" hidden></div>
+  <div class="feedback" id="feedback" role="status" aria-live="polite"><span class="status-symbol">●</span><span id="message">先到常設工具店購入小刀，放入背包後前往漁灣。</span></div>
   <div class="boards" id="boards"></div>
-  <div class="feedback" id="feedback" role="status" aria-live="polite"><span class="status-symbol">●</span><span id="message">選取物品即可查看資訊；可在兩個棋盤間移動及合成。</span></div>
   <div class="lower">
     <section class="info panel" aria-labelledby="detail-title">
       <div class="panel-head"><h3 id="detail-title">物品資訊</h3><span id="detail-id"></span></div>
       <div id="detail" class="details empty">將滑鼠移到物品上，或點選物品查看說明。</div>
       <div class="detail-actions"><button id="discard" class="danger" disabled>丟棄選取物品</button><button id="clear" class="secondary" disabled>取消選取</button></div>
     </section>
-    <section class="panel recipe-panel"><div class="panel-head"><h3>本階段測試配方</h3><span>結果放在目標格</span></div><div id="recipes" class="recipes"></div></section>
+    <section class="panel recipe-panel"><div class="panel-head"><h3>合成配方</h3><span>結果放在目標格</span></div><div id="recipes" class="recipes"></div></section>
   </div>
-  <footer>不同物品沒有配方時會交換位置；相同物品沒有配方時則留在原處。丟棄不會獲得報酬。</footer>
+  <footer><span id="progress"></span> · 拖到不相容的不同物品會交換；拖到棋盤外不會丟棄。重新整理頁面將重啟本次試玩。</footer>
 </main>
 <dialog id="confirm"><form method="dialog"><h3 id="confirm-title"></h3><p id="confirm-text"></p><div class="buttons"><button value="cancel" class="secondary" autofocus>取消</button><button value="ok" class="primary">確認</button></div></form></dialog>
 <script type="module" src="./src/app.js"></script>

@@ -1,4 +1,4 @@
-// Stage 1 fixtures; names and recipes follow project documents 07, 14 and 15.
+// Item and fixture data; names and recipes follow project documents 07, 14 and 15.
 export const items = Object.freeze(Object.fromEntries([
   ['A1','小人偶','A',1,'🧍','普羅旺斯陶土製成的小型人偶。'],
   ['A2','地方人物組','A',2,'🧑‍🤝‍🧑','成套整理的地方職業與居民人偶。'],
@@ -9,8 +9,9 @@ export const items = Object.freeze(Object.fromEntries([
   ['X1','港口微縮場景','X',null,'🏖️','地方人物與漁船模型組成的港口情景收藏。'],
   ['R1','短麻繩','R',1,'🪢','可整理貨物，亦能合成長麻繩。',true],
   ['R2','長麻繩','R',2,'🧵','可拖動貨物；也是進階工具的材料。',true],
-  ['knife','小刀',null,null,'🔪','用於割除漁網、繩索或包裝；本階段僅測試分類。',true],
+  ['knife','小刀',null,null,'🔪','可割除廢棄漁網；本階段不計耗損。',true],
   ['scrap','彩陶碎片',null,null,'🏺','破損的陶器碎片，不參與普通合成。',false,true],
+  ['netScrap','破網',null,null,'🕸️','割開漁網後留下的破損網片，不參與普通合成。',false,true],
   ['nail','生鏽鐵釘',null,null,'🔩','鏽蝕的舊鐵釘，不參與普通合成。',false,true],
 ].map(([id,name,series,level,icon,description,tool=false,junk=false])=>[id,{id,name,series,level,icon,description,tool,junk,generic:!junk&&!!series,price:null}])));
 
@@ -29,6 +30,7 @@ export const boardConfig = Object.freeze({
 });
 
 export const fixtures = {
+  mvp:{cabin:['A1','A1','B1'],bag:[]},
   standard:{
     cabin:['A1','A1','A2','A2','A3',null,'B1','B1','X1','X1','R1','R1','knife','knife','scrap','scrap',null,null,null,null,null,null,null,null],
     bag:['A1','A2','B1','nail',null,null,null,null,null,null,null,null]
