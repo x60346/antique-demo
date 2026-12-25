@@ -1,7 +1,7 @@
 import {buyer} from './game-data.js';
 
 // The list is deliberately small for Stage 4. Day parity changes the actual offer pool.
-export const shopConfig=Object.freeze({order:['retired-fisher','secondhand','collector'],daysPerStockCycle:2});
+export const shopConfig=Object.freeze({order:['retired-fisher','secondhand','collector','artisan','broker'],daysPerStockCycle:2});
 export const visitors=Object.freeze({
   'retired-fisher':{
     ...buyer,icon:'🧔',role:'買賣皆可',demand:'繩索、各階漁船模型、舊漁具與小垃圾。',
@@ -14,7 +14,7 @@ export const visitors=Object.freeze({
   secondhand:{
     id:'secondhand',name:'二手古物商',icon:'🧳',role:'買賣皆可',dialogue:'我收了一批舊貨。可以單買幾件，也有不拆賣的整包。',
     demand:'人偶、陶器、印刷品、繩索、船模與常見古物。',
-    prices:{A1:4,A2:9,A3:18,B1:5,B2:9,C1:5,C2:11,C3:22,D1:3,D2:8,R1:3,R2:8,scrap:1,nail:1,label:1,float:1,netScrap:1,glass:1,blueGlass:1,capBadge:3,shell:1,compass:7,bell:8,shuttle:4,hook:2},
+    prices:{A1:4,A2:9,A3:18,B1:5,B2:9,B3:15,F1:9,F2:20,X2:25,damagedFigure:1,figureMold:6,memorialPainting:8,companyMedal:7,C1:5,C2:11,C3:22,D1:3,D2:8,R1:3,R2:8,scrap:1,nail:1,label:1,float:1,netScrap:1,glass:1,blueGlass:1,capBadge:3,shell:1,compass:7,bell:8,shuttle:4,hook:2},
     visitVariants:[{}, {role:'賣家',dialogue:'今天我只帶貨來賣，等下次再收購。這回也有一包不可拆賣的貨物。',demand:'本次來訪只販售，不收購。',prices:{}}],
     stock:[
       [{id:'plate',itemId:'C1',price:6,profile:'plateReplica'},{id:'plate-old',itemId:'C1',price:6,profile:'plateOld'},{id:'card',itemId:'D1',price:3},{id:'parcel',itemId:'parcel',price:8,contents:['A1','C1','D1']}],
@@ -25,19 +25,33 @@ export const visitors=Object.freeze({
   proxy:{
     id:'proxy',name:'代理買家',icon:'🧥',role:'買家',dialogue:'我替藏家尋貨，不方便透露雇主。古錢幣或較難流通的收藏，可以先讓我看看。',
     demand:'古錢幣、陶器、航海收藏及受限物件。',acceptRisk:true,
-    prices:{F1:15,C1:8,C2:16,C3:25,B1:5,compass:10,bell:12},stock:[[],[]],
+    prices:{F1:15,F2:28,X2:33,C1:8,C2:16,C3:25,B1:5,compass:10,bell:12},stock:[[],[]],
     chats:{'雇主需求':'稀有收藏較優先，部分貨品來歷不完整也會考慮。','流通公告':'請先自行確認貨品狀態。我不替賣方保證交易沒有風險。'}
   },
   inspector:{
     id:'inspector',name:'來訪的古物買家',icon:'🧑',role:'買家',dialogue:'我想找一點地方收藏。若有附登錄記號的貨，也希望看看原始來源。',
     demand:'古錢幣、陶器、地方人偶及船模。',acceptRisk:true,inspection:true,
-    prices:{F1:15,C1:9,C2:16,C3:25,A1:4,A2:9,A3:18,B1:5,B2:9,B3:14,D1:3},stock:[[],[]],
+    prices:{F1:15,F2:28,X2:33,C1:9,C2:16,C3:25,A1:4,A2:9,A3:18,B1:5,B2:9,B3:14,D1:3},stock:[[],[]],
     chats:{'貨品來源':'最近港區正在查核登錄記號與失竊貨物。交易前應先弄清楚來源。','普通古物':'如果是一般合法貨品，我當然也願意收購。'}
+  },
+  artisan:{
+    id:'artisan',name:'人偶工匠',icon:'🧑‍🎨',role:'買賣皆可',dialogue:'普羅旺斯的陶土人偶，工匠把每個人的職業與神情做得不同。看看底座的刻印吧。',
+    demand:'地方人偶、村落人偶組、模具與損壞的人偶；具有早期工坊印記者加價。',
+    prices:{A1:5,A2:10,A3:21,damagedFigure:1,figureMold:10},preference:{items:['A1','A2','A3'],provenance:'普羅旺斯工坊',bonus:2},
+    stock:[[{id:'figure',itemId:'A1',profile:'figure',price:5},{id:'new-figure',itemId:'A1',profile:'figureNew',price:4}],[{id:'group',itemId:'A2',price:10},{id:'mold',itemId:'figureMold',price:7}]],
+    chats:{'工坊印記':'早期作品底座常有工匠的壓印；新製品也有價值，但我會依製作年代出價。','地方人偶':'兩件小人偶可整理為人物組；人物組與小漁船也能組成港口景象。'}
+  },
+  broker:{
+    id:'broker',name:'港口仲介',icon:'🧑‍💼',role:'買賣皆可',dialogue:'港口來往的收藏不少。貨運資料、船名、登錄標記，最好都留著。',
+    demand:'古錢幣、港市印刷品、古港文物收藏組、船模與航海紀念品。',
+    prices:{F1:10,F2:23,X2:29,D1:4,D2:9,B1:6,B2:11,B3:18,companyMedal:10,memorialPainting:9,bell:10,compass:9},
+    stock:[[{id:'legal-coin',itemId:'F1',profile:'coinDocumented',price:8},{id:'medal',itemId:'companyMedal',price:6}],[{id:'limited-coin',itemId:'F1',price:7,restrictions:['marseille']},{id:'book',itemId:'D2',price:9}]],
+    chats:{'古馬賽錢幣':'古港銀幣有阿提蜜絲與獅子圖像。留有收藏登錄的貨與來源不明的貨不能混為一談。','古港收藏':'將錢幣與港市圖文冊一起整理，也是一種地方歷史收藏。','航海紀念品':'船公司紀念章與海難紀念畫，各有不同的航海故事。'}
   },
   collector:{
     id:'collector',name:'私人收藏家',icon:'🎩',role:'買家',dialogue:'我偏好完整的藏品，也正在尋找有明確出處的小船模型。',
-    demand:'村落人偶組、漁船模型組、地方船型收藏組、彩陶收藏組、港市圖文冊、港口微縮場景、古馬賽錢幣。另有指定來源委託。',
-    prices:{A3:23,B2:12,B3:22,C3:26,D2:11,X1:24,bell:12,compass:12,F1:11},
+    demand:'地方人偶、各階船模收藏、彩陶收藏組、港市圖文冊、港口微縮場景、古錢幣與古港文物收藏組。另有指定來源委託。',
+    prices:{A1:5,A2:10,A3:23,B2:12,B3:22,C3:26,D2:11,X1:24,bell:12,compass:12,F1:11,F2:24,X2:30,figureMold:9,memorialPainting:12,companyMedal:10},
     stock:[[],[]],
     chats:{'收藏偏好':'成套藏品的完整性很重要，尤其是保存良好的地方工藝。','委託來源':'我希望找到沿岸漁灣或漁具小屋取得的單件小漁船模型。','來源紀錄':'請留意物品的取得地點；一般購買的船模不符合這項委託。'}
   }

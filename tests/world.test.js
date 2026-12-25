@@ -14,7 +14,7 @@ test('news only publishes across explicitly opened days, archive persists and ev
   s=closeShop(s).state;assert.equal(s.day,1);assert.equal(journal(s).length,1);
   s=openShop(s).state;assert.equal(s.day,2);assert.equal(s.port.economy,65);assert.equal(s.port.modernization,50);
   assert.deepEqual(journal(s).map(n=>n.id),['circulation','wind','exhibit','trade']);
-  s=day(day(s));assert.equal(s.day,4);assert.equal(journal(s).length,4);assert.equal(s.port.economy,65);
+  s=day(day(s));assert.equal(s.day,4);assert.equal(journal(s).length,7);assert.equal(s.port.economy,65);
 });
 test('storm news changes bay placements only on effective days and active map remains stable',()=>{
   let s=knife(newGame());let n=enterBay(s).state;assert.equal(at(n,e(23)),null);assert.equal(at(n,e(29)),null);
@@ -38,7 +38,7 @@ test('second-day dealer sells a restricted but not stolen coin, collector refuse
 });
 test('inspection: ordinary transaction works, risky quote does not punish, confirmation forfeits one item only',()=>{
   let s=visitor(day(newGame()),'inspector');
-  assert.equal(dayVisitors(s).length,5);assert.notEqual(activeVisitor(s).name,'便衣稽查員');
+  assert.equal(dayVisitors(s).length,7);assert.notEqual(activeVisitor(s).name,'便衣稽查員');
   s.boards.bag.slots[0]=makeInstance('F1','restricted',{restrictions:['marseille']});
   s.boards.bag.slots[1]=makeInstance('C1','ordinary');
   const normal=confirmSale(s,quoteSale(s,b(1))).state;assert.equal(normal.cash,s.cash+9);assert.equal(normal.inspectionCount,0);
@@ -105,9 +105,9 @@ test('packing already-held badge identifies bag location; ship gift chooser incl
   s=setPacking(s,true).state;assert.equal(s.giftRequest.itemId,'capBadge');assert.deepEqual(packingGiftLocation(s),b(1));
   assert.deepEqual(availableGifts(s),[]);
   s=returnShip(s).state;s.boards.cabin.slots[3]=makeInstance('X1','room');s.boards.cabin.slots[4]=makeInstance('capBadge','risk',{stolen:true});
-  assert.deepEqual(availableGifts(s).map(x=>[x.boardId,x.index,x.itemId]),[['bag',1,'capBadge'],['cabin',3,'X1']]);
-  const q=quoteGift(s,b(1));assert.equal(q.outfit,undefined);assert.equal(availableGifts(s).length,2);
-  s=confirmGift(s,q).state;assert.deepEqual(availableGifts(s).map(x=>x.itemId),['X1']);
+  assert.deepEqual(availableGifts(s).map(x=>[x.boardId,x.index,x.itemId]),[['bag',1,'capBadge'],['cabin',2,'B1'],['cabin',3,'X1']]);
+  const q=quoteGift(s,b(1));assert.equal(q.outfit,undefined);assert.equal(availableGifts(s).length,3);
+  s=confirmGift(s,q).state;assert.deepEqual(availableGifts(s).map(x=>x.itemId),['B1','X1']);
 });
 test('restricted coin confirmed sale queues one report with no false stolen penalty, published only next day',()=>{
   let s=visitor(day(newGame()),'secondhand'),o=visitOffers(s).find(o=>o.id==='coin');

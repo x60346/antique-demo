@@ -3,7 +3,7 @@ import {memoryProfile} from './memory-data.js';
 
 export function makeInstance(itemId,instanceId,overrides={}) {
   if(!items[itemId]) throw new Error('Unknown item');
-  return {instanceId,itemId,...memoryProfile(itemId,instanceId,overrides),source:null,restrictions:[],stolen:false,locked:false,lineage:[],...overrides};
+  return {instanceId,itemId,...memoryProfile(itemId,instanceId,overrides),source:null,sourceHistory:[],restrictions:[],stolen:false,locked:false,lineage:[],...overrides};
 }
 export function createState(fixture='standard') {
   let nextId=1;
@@ -46,6 +46,7 @@ export function drop(state,from,to) {
       stolen:a.stolen||b.stolen,
       restrictions:[...new Set([...a.restrictions,...b.restrictions])],
       authenticity:a.authenticity==='fake'||b.authenticity==='fake'?'fake':'unknown',
+      sourceHistory:[...new Set([a.source,b.source,...a.sourceHistory,...b.sourceHistory].filter(Boolean))],
       lineage:[a.instanceId,b.instanceId,...a.lineage,...b.lineage],
     });
     return {...result,state:withSlots(state,from,to,null,output,state.nextId+1),output};

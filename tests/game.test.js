@@ -57,10 +57,10 @@ test('packing allows merge and pickup but not tool interactions; return discards
   s=setPacking(s,false).state;s=cut(s);s=pack(s);
   s=gameDrop(s,e(11),e(17)).state;
   s=gameDrop(s,e(17),b(1)).state;
-  assert.equal(at(s,b(1)).itemId,'R2');assert.equal(used(s.boards.explore),10);
+  assert.equal(at(s,b(1)).itemId,'R2');assert.equal(used(s.boards.explore),11);
   const bag=s.boards.bag,oldMap=s.boards.explore;const n=returnShip(s).state;
   assert.equal(n.boards.explore,undefined);assert.equal(n.boards.cabin,initial.boards.cabin);assert.equal(n.boards.bag,bag);
-  assert.equal(n.mapObjects,null);assert.equal(used(oldMap),10);
+  assert.equal(n.mapObjects,null);assert.equal(used(oldMap),11);
   const again=explore(n);assert.equal(used(again.boards.explore),9);assert.equal(sceneCell(again,e(10)).spent,false);
 });
 test('sale quote is non-mutating; confirms only matching individual and removes once',()=>{
@@ -86,5 +86,5 @@ test('repeat complete core cycle three times without reset; bag tool retained an
 test('tool can be recovered when all funds and knives are lost without manual reset',()=>{
   let s=buy(newGame());s=gameDiscard(s,b(0)).state;assert.equal(s.cash,4);assert.equal(cashPrice(s),0);
   s=buy(s);assert.equal(s.cash,4);assert.equal(at(s,b(0)).itemId,'knife');assert.equal(cashPrice(s),6);
-  s=cut(explore(s));assert.equal(used(s.boards.explore),12);
+  s=cut(explore(s));assert.equal(used(s.boards.explore),13);
 });

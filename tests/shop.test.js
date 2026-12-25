@@ -15,7 +15,7 @@ test('finite ordered visitors, end day, reopen without losing owned goods or cas
   assert.equal(activeVisitor(s).id,'retired-fisher');assert.equal(s.day,1);
   s=dealer(s);assert.equal(activeVisitor(s).id,'secondhand');
   s=nextVisitor(s).state;assert.equal(activeVisitor(s).id,'collector');assert.deepEqual(visitOffers(s),[]);
-  s=nextVisitor(s).state;assert.equal(s.open,false);assert.equal(activeVisitor(s),null);assert.equal(nextVisitor(s).state,s);
+  s=nextVisitor(s).state;assert.equal(activeVisitor(s).id,'artisan');s=nextVisitor(s).state;assert.equal(activeVisitor(s).id,'broker');s=nextVisitor(s).state;assert.equal(s.open,false);assert.equal(activeVisitor(s),null);assert.equal(nextVisitor(s).state,s);
   s=openShop(s).state;assert.equal(s.day,2);assert.equal(activeVisitor(s).id,'retired-fisher');
   assert.notDeepEqual(visitOffers(s).map(x=>x.itemId),stock);assert.equal(s.boards,boards);assert.equal(s.cash,10);
 });
@@ -37,7 +37,7 @@ test('offers reject insufficient cash and full destination; no mutation or consu
 test('different buyers accept low and high tier inventory from either board, reject mismatch',()=>{
   let s=dealer(newGame());assert.equal(quoteSale(s,c(0)).price,4);s=sell(s,c(0));assert.equal(s.cash,14);assert.equal(at(s,c(0)),null);
   s.boards.bag.slots[0]=makeInstance('C1','test-plate');s=sell(s,b(0));assert.equal(s.cash,19);
-  s=nextVisitor(s).state;assert.equal(quoteSale(s,c(1)).state,s);
+  s=nextVisitor(s).state;s.boards.bag.slots[1]=makeInstance('nail','mismatch');assert.equal(quoteSale(s,b(1)).state,s);
   s.boards.bag.slots[0]=makeInstance('A3','test-high');assert.equal(quoteSale(s,b(0)).price,23);s=sell(s,b(0));assert.equal(s.cash,42);
 });
 test('stale sale quote cannot be reused at a different visitor even if price matches',()=>{

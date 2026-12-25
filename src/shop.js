@@ -1,6 +1,6 @@
 import {items} from './data.js';
 import {at,discard,makeInstance} from './engine.js';
-import {dayVisitors,updateWorldDay,isRisky,flowLabel,demandBonus,adjustPort,queueSaleNews,pendingNewsCount} from './world.js';
+import {dayVisitors,updateWorldDay,isRisky,flowLabel,demandBonus,adjustPort,queueSaleNews,pendingNewsCount,newsStock} from './world.js';
 import {maps} from './game-data.js';
 import {shopConfig,visitors,commission} from './shop-data.js';
 
@@ -16,7 +16,7 @@ export const activeVisitor=state=>{
 export const visitOffers=state=>{
   const v=activeVisitor(state);
   if(!v)return [];
-  return v.stock[(state.day-1)%shopConfig.daysPerStockCycle].map(o=>{
+  return [...v.stock[(state.day-1)%shopConfig.daysPerStockCycle],...newsStock(state,v.id)].map(o=>{
     const offerId=visitKey(state)+':'+o.id;
     const instance=makeInstance(o.itemId,'offer:'+offerId,{source:v.id,profile:o.profile,restrictions:o.restrictions??[],stolen:!!o.stolen,...(o.contents?{parcelContents:[...o.contents]}:{}),memoryRead:!!state.offerReads?.[offerId]});
     return {...o,offerId,instance,sold:state.soldOffers.includes(offerId)};
@@ -66,7 +66,7 @@ export function quoteSale(state,ref){
   if(risky&&!v.acceptRisk)return invalid(state,'此物品為'+flowLabel(inst)+'，這位客人不接受；請參考流通公告。');
   const base=v.prices[inst.itemId]??(risky&&v.acceptRisk?12:undefined);
   if(!Number.isFinite(base))return invalid(state,v.name+'目前不收購這件商品，請參考收購需求。');
-  const price=(risky?base:Number.isFinite(inst.valueOverride)?inst.valueOverride:base)+demandBonus(state,v.id,inst.itemId);
+  const price=(risky?base:Number.isFinite(inst.valueOverride)?inst.valueOverride:base)+demandBonus(state,v.id,inst.itemId)+(!risky&&v.preference?.items.includes(inst.itemId)&&inst.provenance===v.preference.provenance?v.preference.bonus:0);
   return {kind:'sale-quote',visitKey:visitKey(state),price,risky,flow:flowLabel(inst),ref:{...ref},itemId:inst.itemId,instanceId:inst.instanceId};
 }
 export function confirmSale(state,quote){

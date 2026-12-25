@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#172e35"><title>古物走私商｜馬賽試玩</title><link rel="stylesheet" href="./src/style.css"></head>
 <body>
-<header class="top"><div class="brand"><span class="brand-mark" aria-hidden="true">⚓</span><div><h1>古物走私商</h1><p>馬賽 · 開店與探索</p></div></div><div class="header-right"><div class="cash-block"><span>貨款</span><strong id="cash">10</strong></div><span class="version">階段 6 / v0.6.1</span></div></header>
+<header class="top"><div class="brand"><span class="brand-mark" aria-hidden="true">⚓</span><div><h1>古物走私商</h1><p>馬賽 · 開店與探索</p></div></div><div class="header-right"><div class="cash-block"><span>貨款</span><strong id="cash">10</strong></div><span class="version">階段 7 / v0.7.0</span></div></header>
 <main>
   <div class="toolbar"><div><h2 id="scene-title">開店</h2><p id="scene-hint">拖曳物品至另一格，或點選物品後再點選目的格。</p></div><div class="buttons scene-actions"><button id="read-toggle" class="read-toggle" aria-pressed="false">讀取模式</button><button id="scene-secondary" class="secondary">前往私人貨倉</button><button id="next-map" class="secondary" hidden>前往下一張地圖</button><button id="scene-primary" class="primary">前往沿岸漁灣</button></div></div>
   <section class="world-bar panel" aria-label="港口與旅程">
@@ -36,7 +36,7 @@
       <div><h3>委託｜找尋舊漁船模型</h3><p id="commission-description"></p><p id="commission-state" class="small" aria-live="polite"></p></div>
       <div class="buttons"><button id="accept-commission" class="primary">接受委託</button><button id="deliver-commission" class="primary">交付選取物品</button></div>
     </section>
-    <div class="trade-card panel" id="tools-panel" hidden><div class="trade-icon" aria-hidden="true">🔪</div><div class="trade-body"><h3>常設工具店</h3><p id="buy-description">小刀 · 6 貨款</p><div id="tool-item" class="tool-item" tabindex="0" aria-label="查看常設工具店商品"></div><div class="trade-actions"><label for="product">工具</label><select id="product"></select><label for="destination">放入</label><select id="destination"><option value="bag">背包</option><option value="cabin">船艙</option></select><button id="buy" class="primary">購入小刀</button></div></div><button id="tool-close" class="secondary">返回櫃檯</button></div>
+    <div class="trade-card panel" id="tools-panel" hidden><div class="trade-icon" aria-hidden="true">🔪</div><div class="trade-body"><h3>常設工具店</h3><p>工具店老闆：「基本工具隨時可以補充，不必等下一位客人。」</p><p id="buy-description">小刀 · 6 貨款</p><div id="tool-item" class="tool-item" tabindex="0" aria-label="查看常設工具店商品"></div><div class="trade-actions"><label for="product">工具</label><select id="product"></select><label for="destination">放入</label><select id="destination"><option value="bag">背包</option><option value="cabin">船艙</option></select><button id="buy" class="primary">購入小刀</button></div></div><button id="tool-close" class="secondary">返回櫃檯</button></div>
   </section>
   <div class="explore-note" id="explore-note" hidden></div>
   <section class="companion panel" aria-label="罐罐"><div class="companion-icon" aria-hidden="true">🏺</div><div><strong>罐罐</strong><p id="companion-message">有什麼要我看看嗎？</p></div><div class="companion-actions"><button class="secondary" id="hint">問問罐罐</button><button class="primary" id="gift-open">送給罐罐</button><button class="secondary" id="gift-locate" hidden>查看物品</button></div></section>

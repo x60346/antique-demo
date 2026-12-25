@@ -13,7 +13,7 @@ test('all map definitions have valid non-overlapping fixed scenery and initial i
     let seen=new Set();
     for(const key of Object.keys(map.terrain)){assert.ok(+key<map.cols*map.rows);seen.add(+key);}
     for(const obj of map.objects){assert.ok(!seen.has(obj.index));seen.add(obj.index);assert.ok(obj.index<map.cols*map.rows);assert.ok(items[obj.tool]);assert.ok(obj.drops.every(id=>items[id]));}
-    for(const [key,id] of Object.entries(map.initial)){assert.ok(!seen.has(+key));seen.add(+key);assert.ok(+key<map.cols*map.rows);assert.ok(items[id]);}
+    for(const [key,id] of Object.entries(map.initial)){assert.ok(!seen.has(+key));seen.add(+key);assert.ok(+key<map.cols*map.rows);assert.ok(items[typeof id==='string'?id:id.itemId]);}
   }
 });
 test('ordinary stage 2 loop is still sufficient to earn additional tools',()=>{
@@ -26,7 +26,7 @@ test('bay starts with pickable items distinct from scenery; hook and rope merge 
   s=drop(s,b(0),e(10));s=drop(s,e(11),e(17));s=drop(s,e(13),e(17));assert.equal(at(s,e(17)).itemId,'X3');
   s=drop(s,e(17),e(9));assert.equal(sceneCell(s,e(9)).spent,true);assert.equal(at(s,e(17)).itemId,'X3');
   assert.equal(at(s,e(12)).itemId,'B1');assert.equal(gameDrop(s,e(17),e(9)).state,s);
-  assert.equal(used(s.boards.explore),original+4);
+  assert.equal(used(s.boards.explore),original+5);
 });
 test('bay obstruction gates entrance; advancing preserves only bag and cabin, one way',()=>{
   const s=enterBay(equip(newGame(),['knife','axe'])).state;assert.equal(advanceMap(s).state,s);

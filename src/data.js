@@ -31,6 +31,12 @@ export const items = Object.freeze(Object.fromEntries([
   ['label','破損貨運標籤',null,null,'🏷️','舊貨物留下的破損標籤。',false,true],
   ['netScrap','破網',null,null,'🕸️','割開漁網後留下的破損網片，不參與普通合成。',false,true],
   ['F1','古馬賽錢幣','F',1,'🪙','帶有古馬賽圖像的舊錢幣，取得來源需另行查證。'],
+  ['F2','古錢幣收藏組','F',2,'🪙','依古馬賽幣面圖像與年代整理的收藏組。'],
+  ['X2','古港文物收藏組','X',null,'📜','古馬賽錢幣與港市圖文冊組成的地方歷史收藏；保留組件流通限制。'],
+  ['damagedFigure','損壞的人偶',null,null,'🧱','破裂的普羅旺斯陶土人偶，不參與普通合成。',false,true],
+  ['memorialPainting','海難紀念畫',null,null,'🖼️','描繪海難與祈求平安的地方紀念畫。'],
+  ['figureMold','小型人偶模具',null,null,'🧩','工坊製作陶土人偶時使用的舊模具。'],
+  ['companyMedal','船公司紀念章',null,null,'🏅','刻有船公司船影與紀念年份的金屬章。'],
   ['blueGlass','藍色海玻璃',null,null,'🔹','深藍色的圓潤海玻璃，映著海面光澤。',false,true],
   ['capBadge','小帽徽',null,null,'⚓','小小的船員制服帽徽，金屬邊緣略有磨損。'],
   ['parcel','未拆貨包',null,null,'📦','商人整包出售的貨物。購入後可在船上整理時拆包，內容在拆包前不公開。'],
@@ -48,6 +54,8 @@ export const recipes = Object.freeze([
   { inputs:['C1','C1'], output:'C2', type:'ordinary' },
   { inputs:['C2','C2'], output:'C3', type:'ordinary' },
   { inputs:['D1','D1'], output:'D2', type:'ordinary' },
+  { inputs:['F1','F1'], output:'F2', type:'ordinary' },
+  { inputs:['F1','D2'], output:'X2', type:'cross' },
 ]);
 
 export const boardConfig = Object.freeze({
@@ -67,6 +75,7 @@ export const fixtures = {
   }
 };
 
+export const itemName=inst=>inst?.giftVariant==='roundFigure'?'特別圓的小人偶':items[inst?.itemId]?.name??'';
 export const getRecipe = (a,b) => recipes.find(r=>(r.inputs[0]===a&&r.inputs[1]===b)||(r.inputs[1]===a&&r.inputs[0]===b));
 export const ordinaryTerminal = id => !!items[id].series&&!recipes.some(r=>r.type==='ordinary'&&r.inputs.includes(id));
 export const categories = id => {
