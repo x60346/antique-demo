@@ -13,7 +13,7 @@ function measure(board, bounded) {
   const px=(x)=>Number.parseFloat(x)||0;
   const head=board.querySelector('.board-head');
   const width=board.clientWidth-px(outer.paddingLeft)-px(outer.paddingRight)-px(css.paddingLeft)-px(css.paddingRight)-2;
-  const height=bounded?board.clientHeight-px(outer.paddingTop)-px(outer.paddingBottom)-head.offsetHeight-px(getComputedStyle(head).marginBottom)-px(css.paddingTop)-px(css.paddingBottom)-2:Infinity;
+  const height=bounded?board.clientHeight-px(outer.paddingTop)-px(outer.paddingBottom)-(head?head.offsetHeight+px(getComputedStyle(head).marginBottom):0)-px(css.paddingTop)-px(css.paddingBottom)-2:Infinity;
   return {cols:px(css.getPropertyValue('--cols')),rows:px(css.getPropertyValue('--rows')),width,height};
 }
 function sizeBoards(container, bounded) {

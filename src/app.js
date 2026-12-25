@@ -14,7 +14,7 @@ import {storeSave,loadSave,clearSave} from './save.js';
 
 const $=id=>document.getElementById(id);
 let state=newGame(), selected=null, hover=null, pointer=null, targetRef=null, confirmation=null, toolsOpen=false, chatKey=null, reading=false, lastRead=null, guideHidden=false;
-let newsSeenDay=0, detailPinned=null, feedbackTimer=0, chatReply='';
+let newsSeenDay=0, detailPinned=null, feedbackTimer=0, chatReply='', inspectedOfferId=null;
 let startupMessage='';
 try{const saved=loadSave(localStorage);state=saved.state;toolsOpen=saved.ui.toolsOpen;guideHidden=saved.ui.guideHidden;startupMessage='已載入上次手動儲存的進度。';}catch(e){if(e.message!=='尚無本機存檔。')startupMessage='無法自動載入存檔：'+e.message;}
 const coords=el=>el?.closest('.slot')?{boardId:el.closest('.slot').dataset.boardId,index:Number(el.closest('.slot').dataset.index)}:null;
@@ -82,7 +82,7 @@ function setReading(value){
   selected=null;hover=null;detailPinned=null;$('item-popover').hidden=true;
   document.body.classList.toggle('reading',reading);
   $('read-panel').hidden=!reading;$('read-toggle').setAttribute('aria-pressed',String(reading));
-  $('read-toggle').textContent=reading?'退出讀取模式':'讀取模式';
+  $('read-toggle').setAttribute('aria-label',reading?'退出讀取模式':'讀取模式');$('read-toggle').title=reading?'退出讀取模式':'讀取模式';
   if(reading){
     $('read-title').textContent='目前場景已讀取';
     $('read-text').textContent='已記錄目前場景所有可讀取物品的結果。移到物品上，或點選物品，即可查看記憶。';
@@ -101,10 +101,9 @@ function renderShopProduct(){
 }
 function renderShop(){
   const v=activeVisitor(state);
-  $('day-status').textContent='馬賽港';
-  $('visitor-status').textContent=v?'來客 '+(state.visitorIndex+1)+' / '+dayVisitors(state).length:'已打烊';
   $('next-visitor').hidden=!v;
-  $('next-visitor').textContent=state.visitorIndex===dayVisitors(state).length-1?'送走最後一位來客':'下一位來客';
+  $('next-visitor-label').textContent=state.visitorIndex===dayVisitors(state).length-1?'送客':'下一位';
+  $('next-visitor').setAttribute('aria-label',state.visitorIndex===dayVisitors(state).length-1?'送走最後一位來客':'下一位來客');
   $('shop-day').textContent=state.open?'結束營業':'再次營業';
   $('tool-toggle').setAttribute('aria-expanded',String(toolsOpen));
   $('tool-toggle').textContent=toolsOpen?'返回交易櫃檯':'🔧 常設工具店';
@@ -113,7 +112,7 @@ function renderShop(){
   $('trade').classList.toggle('tool-visit',toolsOpen);
   $('trade').classList.toggle('shop-closed',!v&&!toolsOpen);
   $('scene-tools').setAttribute('aria-expanded',String(toolsOpen));
-  $('scene-tools').innerHTML=toolsOpen?'↩ 返回櫃檯':'<span aria-hidden="true">⚒</span> 工具店';
+  $('scene-tools').innerHTML=toolsOpen?'<span aria-hidden="true">↩</span>':'<span aria-hidden="true">⚒</span>';
   $('scene-tools').setAttribute('aria-label',toolsOpen?'返回交易櫃檯':'前往常設工具店');
   $('shop-day').dataset.open=String(state.open);
   $('closed-shop').hidden=!!v||toolsOpen;
@@ -132,7 +131,7 @@ function renderShop(){
     $('buyer-demand').textContent=v.demand;
     $('offers').innerHTML=visitOffers(state).map(o=>{
       const item=items[o.itemId];
-      return '<article class="offer '+(o.instance.memoryRead?'memory-seen':'')+'" data-offer-card="'+o.offerId+'" tabindex="0" aria-label="查看 '+item.name+(item.level?' 等級 '+item.level:'')+' '+o.price+' 貨款"><span class="offer-icon" aria-hidden="true">'+item.icon+(item.level?'<span class="offer-level">'+item.level+'</span>':'')+'</span><div><strong>'+item.name+'</strong>'+flowTag(o.instance)+'<span class="offer-meta">'+(o.contents?'整包 · ':'')+o.price+' 貨款</span><span class="offer-info">'+item.description+'</span>'+(!o.sold&&!reading?'<details class="offer-more"><summary>查看線索</summary><p>'+esc(item.description)+'</p>'+memoryDetails(o.instance)+'</details>':'')+'</div><button class="secondary" data-offer="'+o.offerId+'" '+(o.sold?'disabled':'')+'>'+ (o.sold?'已成交':'詢價購入')+'</button></article>';
+      return '<article class="offer '+(o.instance.memoryRead?'memory-seen ':'')+(o.sold?'sold':'')+'" data-offer-card="'+o.offerId+'" tabindex="'+(o.sold?'-1':'0')+'" role="button" aria-disabled="'+o.sold+'" aria-label="'+(o.sold?'已成交 ':'查看 ')+esc(item.name)+'，價格 '+o.price+'"><span class="offer-icon" aria-hidden="true">'+item.icon+(item.level?'<span class="offer-level">'+item.level+'</span>':'')+'</span><strong class="offer-name">'+esc(item.name)+'</strong><span class="offer-meta"><span class="coin-icon" aria-hidden="true"></span>'+o.price+'</span>'+(o.sold?'<span class="sold-stamp">已成交</span>':'')+'</article>';
     }).join('')||'<p class="muted small">這位客人只收購貨物。</p>';
     const key=state.day+':'+state.visitorIndex;
     if(chatKey!==key){
@@ -233,7 +232,7 @@ function renderBoards(){
   $('boards').classList.toggle('exploring',state.scene==='explore');
   $('boards').innerHTML=visibleBoards(state).map(id=>state.boards[id]).map(board=>`
     <section class="board" data-board="${board.id}" data-theme="${board.id==='explore'?currentMap(state)?.theme:''}" aria-label="${board.name}棋盤">
-      <div class="board-head"><h3>${board.name}${board.id==='explore'?'地圖':'棋盤'}</h3><span class="count">${board.id==='explore'?used(board)+' 件散落物':used(board)+' / '+board.slots.length+' 格'}</span></div>
+      ${board.id==='explore'?'<div class="board-head"><h3>'+board.name+'</h3></div>':''}
       <div class="grid" style="--cols:${board.cols};--rows:${board.rows}">${board.slots.map((inst,i)=>{
         const ref={boardId:board.id,index:i},p=inst&&items[inst.itemId],chosen=same(selected,ref);
         const cell=sceneCell(state,ref);
@@ -266,7 +265,7 @@ function renderDetail(){
   $('deliver-commission').disabled=!selected;
   $('sale-item-icon').textContent=sel?items[sel.itemId].icon:'＋';
   $('sale-drop').classList.toggle('has-item',!!sel);
-  $('sale-preview').textContent=sale?.kind==='sale-quote'?items[sale.itemId].name+' · '+sale.price+' 貨款'+(sale.risky?' · '+sale.flow+'，有查緝風險':''):selected&&activeVisitor(state)?sale?.message??'目前不收購此物品':'拖入或點選欲售物品';
+  $('sale-preview').textContent=sale?.kind==='sale-quote'?items[sale.itemId].name+' · '+sale.price+' 🪙'+(sale.risky?' · '+sale.flow+'，有查緝風險':''):selected&&activeVisitor(state)?sale?.message??'目前不收購此物品':'拖入或點選欲售物品';
   const popup=$('item-popover');popup.hidden=!inst&&!cell;
   popup.classList.toggle('pinned',same(ref,detailPinned));
   $('detail-id').textContent=inst||cell?label(ref):'';
@@ -466,16 +465,25 @@ $('shop-day').addEventListener('click',()=>{
 const offerRoot=$('offers');
 offerRoot.addEventListener('pointerover',e=>{if(reading&&e.pointerType!=='touch'){const card=e.target.closest('[data-offer-card]');if(card)inspectOffer(card.dataset.offerCard);}});
 offerRoot.addEventListener('focusin',e=>{if(reading){const card=e.target.closest('[data-offer-card]');if(card)inspectOffer(card.dataset.offerCard);}});
-offerRoot.addEventListener('keydown',e=>{if(reading&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const card=e.target.closest('[data-offer-card]');if(card)inspectOffer(card.dataset.offerCard);}});
+function openOffer(id){
+  const o=visitOffers(state).find(x=>x.offerId===id&&!x.sold);
+  if(!o||toolsOpen)return;
+  if(reading){inspectOffer(id);return;}
+  const p=items[o.itemId];inspectedOfferId=id;
+  $('offer-title').textContent=p.name;
+  $('offer-illustration').innerHTML='<span aria-hidden="true">'+p.icon+'</span>'+(p.level?'<b class="offer-level">'+p.level+'</b>':'');
+  $('offer-details').innerHTML='<p>'+esc(p.description)+'</p>'+(o.contents?'<p>整包出售，購入後可以拆開查看內容。</p>':'')+(isRisky(o.instance)?flowTag(o.instance):'')+memoryDetails(o.instance);
+  $('offer-cost').textContent=o.price;$('offer-error').hidden=true;
+  $('offer-dialog').showModal();
+}
+offerRoot.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const card=e.target.closest('[data-offer-card]');if(card){e.preventDefault();openOffer(card.dataset.offerCard);}}});
 $('read-toggle').addEventListener('click',()=>setReading(!reading));
 $('read-exit').addEventListener('click',()=>setReading(false));
-$('offers').addEventListener('click',e=>{
-  if(reading){const card=e.target.closest('[data-offer-card]');if(card)inspectOffer(card.dataset.offerCard);return;}
-  const button=e.target.closest('[data-offer]');if(!button)return;
-  const quote=quoteOffer(state,button.dataset.offer,$('offer-destination').value);
-  if(quote.kind!=='offer-quote'){notify(quote.message,'error');return;}
-  const p=items[quote.itemId];
-  confirmAction('購入'+p.name+'？','支付 '+quote.price+' 貨款，放入 '+state.boards[quote.boardId].name+' '+(quote.index+1)+' 格。'+(isRisky(visitOffers(state).find(o=>o.offerId===quote.offerId)?.instance)?' 此物品有流通限制，請先查看報紙。':'')+(quote.itemId==='parcel'?'整包購買，拆包後才知道內容。':''),()=>applyResult(confirmOffer(state,quote)));
+offerRoot.addEventListener('click',e=>{const card=e.target.closest('[data-offer-card]');if(card)openOffer(card.dataset.offerCard);});
+$('offer-buy').addEventListener('click',()=>{
+  const quote=quoteOffer(state,inspectedOfferId,$('offer-destination').value);
+  if(quote.kind!=='offer-quote'){$('offer-error').textContent=quote.message;$('offer-error').hidden=false;return;}
+  $('offer-dialog').close();applyResult(confirmOffer(state,quote));
 });
 $('chat-toggle').addEventListener('click',()=>{const controls=$('chat-controls');controls.hidden=!controls.hidden;$('chat-toggle').setAttribute('aria-expanded',String(!controls.hidden));});
 $('chat-ask').addEventListener('click',()=>{const v=activeVisitor(state);if(v){chatReply=v.chats[$('chat-topic').value]??'';$('buyer-dialogue').textContent=chatReply;$('chat-controls').hidden=true;$('chat-toggle').setAttribute('aria-expanded','false');}});
