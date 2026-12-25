@@ -164,3 +164,27 @@ body.exploring[data-map="storage"]{background:linear-gradient(145deg,#d6cab5,#b6
 @media(max-width:650px){
  .shop-scene #trade .offers .offer{--merch-icon-size:44px;gap:4px}
 }
+
+/* UI-3: explicit player-facing tool requirement; descriptions stay in-world. */
+#item-popover .scene-tool-requirement{
+ display:flex;align-items:center;gap:7px;width:fit-content;max-width:100%;margin:6px 0 7px;padding:3px 8px;
+ background:#e1e8d7;border:1px solid #92a78f;border-radius:7px;color:#355c50;font-size:14px;line-height:1.2
+}
+.scene-tool-requirement .requirement-label{font-size:12px;color:#506f60}
+.scene-tool-requirement .requirement-icon{display:grid;place-items:center;flex:none;width:28px;height:28px;font-size:23px}
+.scene-tool-requirement .requirement-icon .game-art{width:27px;height:27px}
+.scene-entry-action{font-size:13px;color:#456e59;border-top:1px solid #d7c6a6;padding-top:5px;margin-top:6px}
+.reading .scene-tool-requirement{background:#514a73;color:#f3eafa;border-color:#9e91bb}
+/* Exploration dialogue belongs to the upper HUD, beside the speaker, not over the bag. */
+.exploring .header-right{min-width:0;gap:8px}
+.exploring #explore-companion .companion{display:flex;flex-direction:row;align-items:center;gap:10px;min-width:0}
+.exploring #explore-companion .companion-bubble{
+ position:relative;order:-1;inset:auto;min-width:0;width:max-content;max-width:clamp(175px,33vw,390px);
+ margin:0;padding:7px 12px;line-height:1.35;font-size:14px!important;overflow-wrap:anywhere;z-index:45
+}
+.exploring #explore-companion .companion-bubble::after{content:'';position:absolute;top:50%;right:-6px;width:9px;height:9px;transform:translateY(-50%) rotate(45deg);background:inherit;border-right:1px solid #b4a27f;border-top:1px solid #b4a27f}
+.shop-scene #scene-companion .companion-bubble{bottom:100%;right:0;margin:0 0 4px;width:220px}
+@media(max-width:650px){
+ .exploring .header-right{flex-wrap:wrap;justify-content:flex-end}
+ .exploring #explore-companion .companion-bubble{max-width:min(57vw,280px);font-size:13px!important}
+}

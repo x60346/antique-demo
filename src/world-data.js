@@ -19,7 +19,7 @@ export const giftData=Object.freeze({
   X1:{response:'罐罐：「太好了！把這個小港口放在我那邊，我想每天看。」',affection:1,collection:'港口微縮場景'},
 });
 export const hintData={
-  X3:{inputs:['R2','hook'],text:'罐罐：「那個鐵鉤尾端有個環呢。長一點的繩子，也許能派上用場。」'},
-  X2:{inputs:['F1','D2'],text:'罐罐：「錢幣上的古港圖像，跟圖文冊放在一起好像更有意思。」'},
-  X1:{inputs:['A2','B1'],text:'罐罐：「把人物組擺在船模附近，看起來就像一座小小的港口。」'},
+  X3:{inputs:['R2','hook'],text:'那個鐵鉤尾端有個環，長一點的繩子也許能派上用場。'},
+  X2:{inputs:['F1','D2'],text:'錢幣上的古港圖像，跟圖文冊放在一起好像更有意思。'},
+  X1:{inputs:['A2','B1'],text:'把人物組擺在船模附近，看起來就像一座小小的港口。'},
 };

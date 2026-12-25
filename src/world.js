@@ -84,3 +84,17 @@ export function currentHint(state){
   }
   return null;
 }
+
+// Companion dialogue is authored in-world. Each element is a complete, single
+// line of speech; the UI decides when to display a line, not the character.
+export function companionLines(state,map=null){
+ const lines=[];
+ const recipe=currentHint(state);
+ if(recipe)lines.push(recipe);
+ if(state.scene==='explore'&&map){
+   for(const obj of map.objects){
+     if(obj.hint&&!state.knownInteractions.includes(obj.id)&&!state.mapObjects?.[obj.id]?.used&&(!obj.requires||state.mapObjects?.[obj.requires]?.used))lines.push(obj.hint);
+   }
+ }
+ return lines.length?[...new Set(lines)]:['先把手上的東西整理整理吧。'];
+}

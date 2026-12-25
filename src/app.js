@@ -8,7 +8,7 @@ import {commission} from './shop-data.js';
 import {activeVisitor,visitOffers,nextVisitor,closeShop,openShop,quoteOffer,confirmOffer,acceptCommission,quoteCommission,confirmCommission,quoteUnpack,confirmUnpack} from './shop.js';
 
 import {readInventory,readOffer,readToolOffer,readScene,readVisibleMemories,memoryText} from './memory.js';
-import {journal,flowLabel,isRisky,dayVisitors,currentHint,pendingNewsCount} from './world.js';
+import {journal,flowLabel,isRisky,dayVisitors,companionLines,pendingNewsCount} from './world.js';
 import {sceneMemories} from './memory-data.js';
 import {storeSave,loadSave,clearSave} from './save.js';
 
@@ -17,6 +17,7 @@ const $=id=>document.getElementById(id);
 let state=newGame(), selected=null, hover=null, pointer=null, targetRef=null, confirmation=null, toolsOpen=false, chatKey=null, reading=false, lastRead=null, guideHidden=false;
 let newsSeenDay=0, detailPinned=null, feedbackTimer=0, chatReply='', chatTopic='', inspectedOfferId=null, purchaseKind='offer';
 let hoverTimer=0, hoverAnchor=null, purchasePointer=null, offerPinned=false;
+let companionCursor=0,companionKey='';
 let startupMessage='';
 try{const saved=loadSave(localStorage);state=saved.state;toolsOpen=saved.ui.toolsOpen;guideHidden=saved.ui.guideHidden;startupMessage='已載入上次手動儲存的進度。';}catch(e){if(e.message!=='尚無本機存檔。')startupMessage='無法自動載入存檔：'+e.message;}
 const coords=el=>el?.closest('.slot')?{boardId:el.closest('.slot').dataset.boardId,index:Number(el.closest('.slot').dataset.index)}:null;
@@ -162,7 +163,7 @@ function renderShop(){
   renderPurchase();
 }
 function renderContext(){
-  const shop=state.scene==='shop',map=currentMap(state),next=nextMapId(state);
+  const shop=state.scene==='shop',map=currentMap(state);
   $('game-layout').classList.toggle('exploration-layout',!shop);
   document.body.classList.toggle('exploring',!shop);
   document.body.classList.toggle('shop-scene',shop);
@@ -180,18 +181,11 @@ function renderContext(){
   document.body.dataset.map=map?.id??'';
   if(shop)renderShop();
   else{
-    const actions=$('explore-actions'),route=$('explore-route');
+    const actions=$('explore-actions');
     if($('scene-primary').parentElement!==actions)actions.append($('scene-secondary'),$('scene-primary'));
-    if($('next-map').parentElement!==route)route.append($('next-map'));
     $('scene-primary').innerHTML=navVisual(artImg('props',state.packing?'boat':'open-bundle'),state.packing?'返回船上':'開始打包');
     $('scene-secondary').hidden=!state.packing;
     $('scene-secondary').innerHTML=navVisual(artImg('props','net'),'繼續探索');
-    $('next-map').hidden=!next||state.packing;
-    $('next-map').disabled=!canAdvance(state);
-    $('next-map').innerHTML=next?navVisual(artImg('props',canAdvance(state)?'door':'wood-pile'),maps[next].name):'';
-    $('next-map').title=next?(canAdvance(state)?'前往'+maps[next].name:'入口尚未開放'):'';
-    $('next-map').setAttribute('aria-label',next?(canAdvance(state)?'前往':'尚未開放：')+maps[next].name:'');
-    route.hidden=!next||state.packing;
     $('packing-message').hidden=!state.packing;
   }
   renderWorld();
@@ -231,15 +225,10 @@ $('collection').addEventListener('click',()=>{
   $('collection-dialog').showModal();
 });
 $('hint').addEventListener('click',()=>{
-  let hint=currentHint(state);
-  if(state.scene==='explore'){
-    const candidates=currentMap(state).objects.filter(o=>!state.knownInteractions.includes(o.id)&&!state.mapObjects[o.id]?.used&&(!o.requires||state.mapObjects[o.requires]?.used));
-    const obj=candidates[0];
-    if(obj)hint=(hint?hint+' ／ ':'')+'罐罐：「'+obj.name+'看起來還能處理。'+(obj.tool==='match'?'先想辦法照亮這裡。':obj.tool==='crowbar'?'留意木板之間的縫隙。':obj.tool==='knife'?'那些繩結可以想想辦法。':'看看手上的工具。')+'」';
-  }
+  const lines=companionLines(state,currentMap(state)),key=(state.mapId??'shop')+'|'+lines.join('|');
+  if(key!==companionKey){companionKey=key;companionCursor=0;}
   const bubble=$('companion-message');
-  if(!bubble.hidden){bubble.hidden=true;$('hint').setAttribute('aria-expanded','false');return;}
-  bubble.textContent=hint??'罐罐：「先把手上的東西整理整理吧。」';
+  bubble.textContent=lines[companionCursor++%lines.length];
   bubble.hidden=false;$('hint').setAttribute('aria-expanded','true');
 });
 function renderBoards(){
@@ -255,7 +244,7 @@ function renderBoards(){
           const kind=cell.kind==='terrain'?cell.type:cell.kind==='entrance'?'entrance':'object';
           const sub=cell.kind==='entrance'?'入口':cell.kind==='object'?(cell.spent?'已處理':items[cell.tool].name):'地形';
           if(cell.kind==='terrain')return `<div class="slot terrain ${kind}" data-board-id="${board.id}" data-index="${i}" aria-label="${cell.name}（不可放置）" role="img" data-terrain-art="${sceneArt(cell)??''}"><span class="scene-visual" aria-hidden="true">${sceneVisual(cell)}</span></div>`;
-          return `<button data-scene-object="${cell.id??''}" class="slot scenery ${chosen?'selected':''} ${kind} ${cell.spent?'spent':''} ${cell.id&&state.mapObjects?.[cell.id]?.memoryRead?'memory-seen':''}" data-board-id="${board.id}" data-index="${i}" aria-label="${cell.name}，${sub}"><span class="scene-visual" aria-hidden="true">${sceneVisual(cell)}</span></button>`;
+          return `<button ${cell.kind==='entrance'?'id="scene-entrance"':''} data-scene-object="${cell.id??''}" class="slot scenery ${chosen?'selected':''} ${kind} ${cell.spent?'spent':''} ${cell.id&&state.mapObjects?.[cell.id]?.memoryRead?'memory-seen':''}" data-board-id="${board.id}" data-index="${i}" aria-label="${cell.name}，${sub}"><span class="scene-visual" aria-hidden="true">${sceneVisual(cell)}</span></button>`;
         }
         if(!p)return `<button class="slot empty" data-board-id="${board.id}" data-index="${i}" aria-label="${label(ref)}，空格"></button>`;
         const displayName=itemName(inst);
@@ -287,11 +276,13 @@ function renderDetail(){
   $('detail').className='details'+(inst?'':' empty');
   if(cell){
     $('detail').className='details';
-    $('detail').innerHTML=`<div class="item-detail"><span class="detail-icon" aria-hidden="true">${sceneVisual(cell)}</span><div><h4>${cell.name}</h4><div class="tags"><span class="tag">${cell.kind==='terrain'?'地形 · 不可拾取':cell.kind==='entrance'?'入口 · 單向接續':'場景物件 · 不可拾取'}</span></div><p>${cell.kind==='terrain'?(cell.description??'此處不能放置物品。'):cell.kind==='entrance'?cell.description:cell.spent?(cell.spentDescription??'本趟已完成互動，重新造訪才會恢復。'):cell.description}</p>${cell.id&&state.mapObjects?.[cell.id]?.memoryRead?'<div class="memory-record"><strong>記憶</strong><p>'+esc(sceneMemories[cell.id])+'</p></div>':''}</div></div>`;positionDetail(ref);return;
+    const requirement=cell.kind==='object'&&!cell.spent&&cell.tool?'<div class="scene-tool-requirement" aria-label="需要'+esc(items[cell.tool].name)+'"><span class="requirement-label">需要</span><span class="requirement-icon" aria-hidden="true">'+itemVisual(items[cell.tool])+'</span><strong>'+esc(items[cell.tool].name)+'</strong></div>':'';
+    const entry=cell.kind==='entrance'&&canAdvance(state)?'<div class="scene-entry-action">點擊入口前往</div>':'';
+    $('detail').innerHTML=`<div class="item-detail"><span class="detail-icon" aria-hidden="true">${sceneVisual(cell)}</span><div><h4>${esc(cell.name)}</h4>${requirement}<p>${esc(cell.description??cell.name)}</p>${entry}${cell.id&&state.mapObjects?.[cell.id]?.memoryRead?'<div class="memory-record"><strong>記憶</strong><p>'+esc(sceneMemories[cell.id])+'</p></div>':''}</div></div>`;positionDetail(ref);return;
   }
   if(!inst){$('detail').textContent='點選物品查看說明。';return;}
   const p=items[inst.itemId];
-  $('detail').innerHTML=`<div class="item-detail"><span class="detail-icon" aria-hidden="true">${itemVisual(p)}</span><div><h4 class="detail-item-title">${esc(itemName(inst))}${p.level?'<span class="detail-level" aria-label="等級 '+p.level+'">'+p.level+'</span>':''}</h4><p>${p.description.replace(/，不參與普通合成。/g,'。')}</p>${isRisky(inst)?'<p>'+flowTag(inst)+'</p>':''}${memoryDetails(inst)}</div></div>`;
+  $('detail').innerHTML=`<div class="item-detail"><span class="detail-icon" aria-hidden="true">${itemVisual(p)}</span><div><h4 class="detail-item-title">${esc(itemName(inst))}${p.level?'<span class="detail-level" aria-label="等級 '+p.level+'">'+p.level+'</span>':''}</h4><p>${esc(p.description)}</p>${isRisky(inst)?'<p>'+flowTag(inst)+'</p>':''}${memoryDetails(inst)}</div></div>`;
   positionDetail(ref);
 }
 function positionDetail(ref){
@@ -496,8 +487,8 @@ for(const [proxy,target] of [['scene-tools','tool-toggle'],['scene-news','newspa
 }
 $('scene-map').addEventListener('click',()=>{
   if(reading||state.scene!=='shop')return;
-  const choices=[{id:'bay',icon:'⚓',text:'沿岸的漁撈與漂流雜物。',examples:['R1','hook','shell','glass','B1'],next:'可深入漁具小屋'},{id:'warehouse',icon:'📦',text:'貨倉裡的舊貨與古物。',examples:['A1','D1','C1','B1','figureMold'],next:'可深入內側儲藏室'}];
-  $('destination-cards').innerHTML=choices.map(c=>'<button class="destination-card" data-map="'+c.id+'"><span class="destination-art '+c.id+'" aria-hidden="true" style="background-image:url('+mapUrl(c.id)+')">'+artImg('props',c.id==='bay'?'boat':'crate')+'</span><span class="destination-copy"><strong>'+maps[c.id].name+'</strong><small>'+c.text+'</small><span class="destination-loot">'+c.examples.map(id=>'<span>'+items[id].icon+' '+esc(items[id].name)+'</span>').join('')+'</span><small>'+c.next+'</small></span><span class="go-label">前往</span></button>').join('');
+  const choices=[{id:'bay',icon:'⚓',text:'沿岸的漁撈與漂流雜物。',examples:['R1','hook','shell','glass','B1']},{id:'warehouse',icon:'📦',text:'貨倉裡的舊貨與古物。',examples:['A1','D1','C1','B1','figureMold']}];
+  $('destination-cards').innerHTML=choices.map(c=>'<button class="destination-card" data-map="'+c.id+'"><span class="destination-art '+c.id+'" aria-hidden="true" style="background-image:url('+mapUrl(c.id)+')">'+artImg('props',c.id==='bay'?'boat':'crate')+'</span><span class="destination-copy"><strong>'+maps[c.id].name+'</strong><small>'+c.text+'</small><span class="destination-loot">'+c.examples.map(id=>'<span>'+items[id].icon+' '+esc(items[id].name)+'</span>').join('')+'</span></span><span class="go-label">前往</span></button>').join('');
   $('map-dialog').showModal();
 });
 $('destination-cards').addEventListener('click',e=>{
@@ -540,7 +531,7 @@ function showOfferInspection(id,kind,el,pinned){
   const {p,instance,parcel}=data,popup=$('item-popover');
   hoverAnchor={el,offer:{id,kind}};offerPinned=pinned;
   $('detail-id').textContent='';$('detail').className='details';$('unpack').hidden=true;
-  $('detail').innerHTML='<div class="item-detail"><span class="detail-icon" aria-hidden="true">'+itemVisual(p)+'</span><div><h4 class="detail-item-title">'+esc(p.name)+(p.level?'<span class="detail-level">'+p.level+'</span>':'')+'</h4><p>'+esc(p.description)+(parcel?'（購入後可拆開）':'')+'</p>'+(isRisky(instance)?flowTag(instance):'')+memoryDetails(instance)+'</div></div>';
+  $('detail').innerHTML='<div class="item-detail"><span class="detail-icon" aria-hidden="true">'+itemVisual(p)+'</span><div><h4 class="detail-item-title">'+esc(p.name)+(p.level?'<span class="detail-level">'+p.level+'</span>':'')+'</h4><p>'+esc(p.description)+'</p>'+(isRisky(instance)?flowTag(instance):'')+memoryDetails(instance)+'</div></div>';
   popup.classList.toggle('pinned',pinned);popup.hidden=false;positionInspection(el,true);
 }
 function chooseOffer(id,kind,el){
@@ -614,7 +605,6 @@ function requestAdvance(){
   if(!left){applyResult(advanceMap(state));return;}
   confirmAction('前往'+name+'？','無法回到前一張地圖。'+(left?'地圖仍有 '+left+' 件物品，未帶走的物品不會保留。':'未帶走的物品不會保留。')+'只有背包內容會帶入下一張地圖。',()=>applyResult(advanceMap(state)));
 }
-$('next-map').addEventListener('click',requestAdvance);
 $('recipes-open').addEventListener('click',()=>$('recipes-dialog').showModal());
 function refreshMenu(){
   $('save-error').textContent='';

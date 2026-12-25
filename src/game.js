@@ -28,10 +28,10 @@ export function sceneCell(state,ref){
   if(terrain&&(!terrain.revealBy||!mapUsed(state,terrain.revealBy)))return {...terrain,kind:'terrain'};
   const obj=map?.objects.find(x=>x.index===ref.index);
   if(!obj)return null;
-  if(obj.requires&&!mapUsed(state,obj.requires))return {kind:'terrain',name:'昏暗區域',icon:'',type:'dark',description:'先使用火柴點亮煤油燈。'};
+  if(obj.requires&&!mapUsed(state,obj.requires))return {kind:'terrain',name:'昏暗區域',icon:'',type:'dark',description:'光線太暗，看不清裡頭的物件。',playerHint:'先使用火柴點亮煤油燈。'};
   const spent=mapUsed(state,obj.id);
-  if(spent&&obj.entrance)return {...obj,kind:'entrance',spent:true,name:obj.usedName,icon:obj.usedIcon,description:'點選入口前往下一張地圖；無法返回此圖。'};
-  return {...obj,kind:'object',spent,name:spent?obj.usedName:obj.name,icon:spent?obj.usedIcon:obj.icon};
+  if(spent&&obj.entrance)return {...obj,kind:'entrance',spent:true,name:obj.usedName,icon:obj.usedIcon,description:obj.spentDescription};
+  return {...obj,kind:'object',spent,name:spent?obj.usedName:obj.name,icon:spent?obj.usedIcon:obj.icon,description:spent?obj.spentDescription:obj.description};
 }
 function loadMap(state,mapId){
   const map=maps[mapId];let nextId=state.nextId;
@@ -80,8 +80,8 @@ export function inspectGameDrop(state,from,to){
   if(!actor)return {kind:'invalid',message:'場景物件或空格不可移動。'};
   if(cell){
     if(actor.locked)return {kind:'invalid',message:'此物品已鎖定，不可操作。'};
-    if(cell.kind==='terrain')return {kind:'invalid',message:cell.description??'地形不可放置或拾取物品。'};
-    if(cell.kind==='entrance')return {kind:'invalid',message:'入口不可放置物品；請使用上方前往下一張地圖的按鈕。'};
+    if(cell.kind==='terrain')return {kind:'invalid',message:cell.playerHint??'地形不可放置或拾取物品。'};
+    if(cell.kind==='entrance')return {kind:'invalid',message:'入口不可放置物品；請點選入口前往。'};
     if(cell.spent)return {kind:'invalid',message:'此場景物件已處理，本趟不再產生物品。'};
     if(state.packing)return {kind:'invalid',message:'打包時只能整理物品；請先繼續探索。'};
     if(actor.itemId!==cell.tool)return {kind:'invalid',message:'需要'+items[cell.tool].name+'才能處理'+cell.name+'。'};

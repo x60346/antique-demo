@@ -8,7 +8,7 @@ export function guideFor(s){
     if(s.packing)return {title:'準備回船',text:'想帶回的物品留在背包。地圖上的其他物品會留在原地；整理好再返回船上。',target:'scene-primary'};
     if(s.mapId==='bay'&&!s.mapObjects['abandoned-net']?.used&&bagHasKnife(s))return {title:'用工具探索',text:'將背包的小刀拖到廢棄漁網。工具不會消耗，處理後可拾取掉落物。',target:'net'};
     if(!used(s.boards.bag)&&used(s.boards.explore))return {title:'拾取貨物',text:'將地圖上的物品拖入背包的空格。',target:'bag'};
-    if(canAdvance(s))return {title:'入口已開放',text:'先把需要的物品放進背包，再進入下一張地圖；前一張地圖不會保留。也可以直接打包回船。',target:'next-map'};
+    if(canAdvance(s))return {title:'入口已開放',text:'先把需要的物品放進背包，再進入下一張地圖；前一張地圖不會保留。也可以直接打包回船。',target:'scene-entrance'};
     if(used(s.boards.bag)===s.boards.bag.slots.length)return {title:'背包已滿',text:'可在地圖上合成、交換或取捨物品。保留工具與想帶回的貨物，再開始打包。',target:'scene-primary'};
     return {title:'挑選想帶回的貨物',text:'地圖上可拾取的物品有金色邊框，場景障礙需要指定工具。有收穫時就能開始打包。',target:'scene-primary'};
   }
