@@ -30,3 +30,25 @@ dialog{background:#213a40;color:#fff;border:1px solid #a98e60;border-radius:12px
 .board[data-board="explore"] .slot.occupied{border:2px solid #dfc694}
 .board[data-board="explore"] .slot.target-interact{outline:3px solid #a4d6ad;background:#326043}
 @media(max-width:760px){.boards.exploring{grid-template-columns:1fr}.board[data-board="explore"] .slot .icon{font-size:clamp(15px,4.5vw,28px)}.board[data-board="explore"] .slot .name{font-size:clamp(8px,2.1vw,12px)}.board[data-board="explore"] .slot .level{font-size:8px;top:3px;left:3px}.scene-actions #next-map{flex:1}.trade-actions{gap:5px}}
+/* Stage 4: visitor counter and separate non-inventory merchandise. */
+#trade{display:grid;gap:12px;margin-bottom:12px}
+.shop-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.shop-heading>div:first-child{display:flex;gap:12px;align-items:center}
+#day-status{color:var(--sand);font-size:16px}#visitor-status{color:var(--muted);font-size:14px}
+.visitor-top{display:flex;gap:12px;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--border)}
+.visitor-name{display:flex;gap:10px;align-items:center}.visitor-name h3{margin:0;color:var(--sand);font-size:20px}
+.visitor-top p{margin:5px 0 0;color:#d7dfd4;font-size:15px}
+.visitor-grid{display:grid;grid-template-columns:1.08fr 1fr;gap:20px;margin-top:12px}
+.visitor-grid h4{font-size:16px;color:var(--sand);margin:0 0 8px}
+.section-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.section-head h4{margin:0}.destination-label{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted)}
+#trade select{font:inherit;background:#2a4549;border:1px solid #788b82;color:#e9e8dc;border-radius:5px;padding:8px;min-height:36px}
+.offers{display:grid;gap:6px;margin-top:8px}.offer{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid #65766e;border-radius:7px;background:#283f43}
+.offer-icon{font-size:27px;width:36px;text-align:center}.offer>div{flex:1;min-width:0}.offer strong{display:block;font-size:15px}.offer-meta{display:block;font-size:13px;color:var(--muted);margin-top:2px}.offer button{padding:6px 10px;min-height:36px;font-size:13px}
+.muted{color:var(--muted)}.small{font-size:13px;line-height:1.5}.offer-section>.small{margin:7px 0 0}
+.sale-section{border-left:1px solid var(--border);padding-left:16px}.sale-section p{font-size:14px;color:#c9d5ce;margin:5px 0 8px;line-height:1.5}
+.sale-box{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;background:#172e34;border-radius:7px;padding:9px}
+#sale-preview{font-size:14px;flex:1;min-width:120px}.chat-section{margin-top:12px}.chat-controls{display:flex;gap:7px}.chat-controls select{flex:1;min-width:0}.chat-section #chat-reply:empty{display:none}
+.commission-card{display:flex;align-items:center;justify-content:space-between;gap:12px;border-color:#aa9163}.commission-card h3{margin:0;color:var(--sand);font-size:16px}.commission-card p{margin:4px 0;color:#d9ded5;font-size:14px}.commission-card #commission-state{color:var(--sand);font-size:13px}
+@media(max-width:760px){.visitor-grid{grid-template-columns:1fr;gap:12px}.sale-section{border-left:0;border-top:1px solid var(--border);padding:12px 0 0}.commission-card{align-items:start;flex-direction:column}.shop-heading .buttons{width:100%}.shop-heading .buttons button{flex:1;min-width:90px}.trade-card{flex-wrap:wrap}.trade-card #tool-close{margin-left:auto}.offer button{min-width:88px}.offer-meta{font-size:12px}}
+.offer-info{display:block;color:#c2cbc2;font-size:12px;line-height:1.35;margin-top:3px}

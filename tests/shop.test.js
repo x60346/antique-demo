@@ -1,0 +1,89 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {at,used,makeInstance} from '../src/engine.js';
+import {newGame,enterBay,enterLocation,setPacking,returnShip,gameDrop,quoteBuy,confirmBuy,quoteSale,confirmSale} from '../src/game.js';
+import {activeVisitor,visitOffers,nextVisitor,closeShop,openShop,quoteOffer,confirmOffer,acceptCommission,quoteCommission,confirmCommission,quoteUnpack,confirmUnpack} from '../src/shop.js';
+const r=(boardId,index)=>({boardId,index}),b=i=>r('bag',i),c=i=>r('cabin',i),e=i=>r('explore',i);
+const dealer=s=>nextVisitor(s).state,collector=s=>nextVisitor(dealer(s)).state;
+const offer=(s,id)=>visitOffers(s).find(o=>o.id===id);
+const purchase=(s,id,board='bag')=>confirmOffer(s,quoteOffer(s,offer(s,id).offerId,board)).state;
+const sell=(s,ref)=>confirmSale(s,quoteSale(s,ref)).state;
+const advance=s=>openShop(closeShop(s).state).state;
+
+test('finite ordered visitors, end day, reopen without losing owned goods or cash; stock changes',()=>{
+  let s=newGame(),boards=s.boards,stock=visitOffers(s).map(x=>x.itemId);
+  assert.equal(activeVisitor(s).id,'retired-fisher');assert.equal(s.day,1);
+  s=dealer(s);assert.equal(activeVisitor(s).id,'secondhand');
+  s=nextVisitor(s).state;assert.equal(activeVisitor(s).id,'collector');assert.deepEqual(visitOffers(s),[]);
+  s=nextVisitor(s).state;assert.equal(s.open,false);assert.equal(activeVisitor(s),null);assert.equal(nextVisitor(s).state,s);
+  s=openShop(s).state;assert.equal(s.day,2);assert.equal(activeVisitor(s).id,'retired-fisher');
+  assert.notDeepEqual(visitOffers(s).map(x=>x.itemId),stock);assert.equal(s.boards,boards);assert.equal(s.cash,10);
+});
+test('quotes, cancels and unavailable offers keep seller goods separate; confirmation purchases once',()=>{
+  let s=newGame();const o=offer(s,'hook'),q=quoteOffer(s,o.offerId,'cabin');
+  assert.equal(q.kind,'offer-quote');assert.equal(s.cash,10);assert.equal(used(s.boards.cabin),3);
+  assert.equal(at(s,c(3)),null);assert.equal(gameDrop(s,c(3),b(0)).state,s);
+  const n=confirmOffer(s,q).state;assert.equal(n.cash,7);assert.equal(at(n,c(3)).itemId,'hook');assert.equal(at(n,c(3)).source,'retired-fisher');
+  assert.equal(offer(n,'hook').sold,true);assert.equal(confirmOffer(n,q).state,n);
+  assert.equal(confirmOffer(dealer(s),q).kind,'invalid');
+  assert.equal(confirmOffer(advance(s),q).kind,'invalid');
+});
+test('offers reject insufficient cash and full destination; no mutation or consumption',()=>{
+  let s=dealer(newGame());let o=offer(s,'parcel');
+  const poor={...s,cash:7};assert.equal(quoteOffer(poor,o.offerId,'bag').state,poor);
+  s.boards.bag.slots=s.boards.bag.slots.map((_,i)=>makeInstance('A1','full'+i));
+  assert.equal(quoteOffer(s,o.offerId,'bag').state,s);assert.equal(quoteOffer(s,o.offerId,'cabin').kind,'offer-quote');assert.equal(offer(s,'parcel').sold,false);
+});
+test('different buyers accept low and high tier inventory from either board, reject mismatch',()=>{
+  let s=dealer(newGame());assert.equal(quoteSale(s,c(0)).price,4);s=sell(s,c(0));assert.equal(s.cash,14);assert.equal(at(s,c(0)),null);
+  s.boards.bag.slots[0]=makeInstance('C1','test-plate');s=sell(s,b(0));assert.equal(s.cash,19);
+  s=nextVisitor(s).state;assert.equal(quoteSale(s,c(1)).state,s);
+  s.boards.bag.slots[0]=makeInstance('A3','test-high');assert.equal(quoteSale(s,b(0)).price,23);s=sell(s,b(0));assert.equal(s.cash,42);
+});
+test('stale sale quote cannot be reused at a different visitor even if price matches',()=>{
+  let s=newGame(),q=quoteSale(s,c(2));s=dealer(s);assert.equal(quoteSale(s,c(2)).price,q.price);
+  assert.equal(confirmSale(s,q).state,s);assert.equal(at(s,c(2)).itemId,'B1');
+});
+test('commission requires correct item, level, and map source; accepted across days and exploration',()=>{
+  let s=collector(newGame());s=acceptCommission(s).state;assert.equal(s.commissionStatus,'accepted');
+  assert.match(quoteCommission(s,c(2)).message,/來源不符/);assert.match(quoteCommission(s,c(0)).message,/需求不符/);
+  s=confirmBuy(s,quoteBuy(s,'bag','knife')).state;s=enterLocation(s,'warehouse').state;
+  s=gameDrop(s,e(33),b(1)).state;s=returnShip(setPacking(s,true).state).state;
+  assert.match(quoteCommission(s,b(1)).message,/來源不符/);
+  s=enterBay(s).state;s=gameDrop(s,b(0),e(10)).state;s=gameDrop(s,e(11),e(17)).state;s=gameDrop(s,e(17),e(13)).state;s=gameDrop(s,e(13),e(9)).state;s=gameDrop(s,e(12),b(2)).state;
+  s=returnShip(setPacking(s,true).state).state;s=collector(advance(s));
+  const q=quoteCommission(s,b(2));assert.equal(q.price,15);assert.equal(s.commissionStatus,'accepted');let cash=s.cash;
+  s=confirmCommission(s,q).state;assert.equal(s.commissionStatus,'completed');assert.equal(at(s,b(2)),null);assert.equal(s.cash,cash+15);
+  assert.equal(confirmCommission(s,q).state,s);assert.equal(acceptCommission(s).state,s);
+});
+test('sealed package is one item; not mergeable, unaffiliated with offers after purchase; unpack only on ship',()=>{
+  let s=dealer(newGame());s=purchase(s,'parcel');assert.equal(s.cash,2);assert.equal(used(s.boards.bag),1);assert.equal(at(s,b(0)).itemId,'parcel');
+  assert.equal(quoteUnpack(s,b(0)).count,3);
+  const q=quoteUnpack(s,b(0));s=confirmUnpack(s,q).state;assert.deepEqual(s.boards.bag.slots.slice(0,3).map(x=>x.itemId),['A1','C1','D1']);
+  assert.equal(s.cash,2);assert.equal(offer(s,'parcel').sold,true);assert.equal(confirmUnpack(s,q).state,s);
+  assert.equal(new Set(s.boards.bag.slots.filter(Boolean).map(x=>x.instanceId)).size,3);
+  assert.ok(s.boards.bag.slots.slice(0,3).every(x=>x.source==='secondhand'));
+});
+test('unpack rejects insufficient space atomically; moving package to cabin allows safe unpack',()=>{
+  let s=purchase(dealer(newGame()),'parcel');const inst=at(s,b(0));
+  for(let i=1;i<11;i++)s.boards.bag.slots[i]=makeInstance('A1','fill'+i);
+  assert.equal(quoteUnpack(s,b(0)).state,s);assert.equal(at(s,b(0)),inst);assert.equal(s.nextId,5);
+  s=gameDrop(s,b(0),c(3)).state;const q=quoteUnpack(s,c(3));assert.equal(q.kind,'unpack-quote');s=confirmUnpack(s,q).state;
+  assert.equal(at(s,c(3)).itemId,'A1');assert.equal(at(s,c(4)).itemId,'C1');assert.equal(at(s,c(5)).itemId,'D1');
+});
+test('shop closes without blocking basic tool store or exploration; reopening preserves pending commission',()=>{
+  let s=acceptCommission(collector(newGame())).state;s=closeShop(s).state;
+  assert.equal(quoteSale(s,c(2)).state,s);assert.equal(quoteOffer(s,'1:0:hook','bag').state,s);
+  s=confirmBuy(s,quoteBuy(s,'bag','knife')).state;assert.equal(s.cash,4);assert.equal(at(s,b(0)).itemId,'knife');
+  s=returnShip(setPacking(enterBay(s).state,true).state).state;assert.equal(s.open,false);s=openShop(s).state;
+  assert.equal(s.commissionStatus,'accepted');assert.equal(s.day,2);
+});
+test('sold offers stay sold during exploration, active visitor and cash survive return',()=>{
+  let s=purchase(newGame(),'hook');s=confirmBuy(s,quoteBuy(s,'bag','knife')).state;s=returnShip(setPacking(enterBay(s).state,true).state).state;
+  assert.equal(activeVisitor(s).id,'retired-fisher');assert.equal(offer(s,'hook').sold,true);assert.equal(s.cash,1);
+});
+test('dealer is seller-only on a different visit while collector buys and fisherman trades both ways',()=>{
+  const first=dealer(newGame());assert.equal(activeVisitor(first).role,'買賣皆可');assert.equal(quoteSale(first,c(0)).kind,'sale-quote');
+  const second=dealer(advance(first));assert.equal(activeVisitor(second).role,'賣家');assert.equal(quoteSale(second,c(0)).state,second);
+  assert.equal(visitOffers(second).length,3);assert.equal(activeVisitor(nextVisitor(second).state).role,'買家');
+});

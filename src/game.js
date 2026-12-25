@@ -1,6 +1,8 @@
 import {items} from './data.js';
 import {createState,makeInstance,valid,at,same,inspectDrop,drop,discard,used} from './engine.js';
-import {economy,toolShop,buyer,maps,destinations} from './game-data.js';
+import {economy,toolShop,maps,destinations} from './game-data.js';
+
+export {quoteSale,confirmSale} from './shop.js';
 
 const invalid=(state,message)=>({kind:'invalid',state,message});
 const result=(state,kind,message)=>({state,kind,message});
@@ -16,7 +18,7 @@ export const nextMapId=state=>currentMap(state)?.next??null;
 export const canAdvance=state=>!isShop(state)&&!state.packing&&!!currentMap(state)?.objects.some(obj=>obj.entrance&&mapUsed(state,obj.id));
 
 export function newGame(){
-  return {...createState('mvp'),scene:'shop',cash:economy.startingCash,visits:0,sales:0,packing:false,mapObjects:null,mapId:null};
+  return {...createState('mvp'),scene:'shop',cash:economy.startingCash,visits:0,sales:0,packing:false,mapObjects:null,mapId:null,day:1,open:true,visitorIndex:0,soldOffers:[],commissionStatus:'available'};
 }
 export function sceneCell(state,ref){
   if(ref?.boardId!=='explore'||!state.boards.explore)return null;
@@ -108,20 +110,4 @@ export function confirmBuy(state,quote){
   const board=state.boards[quote.boardId],slots=[...board.slots];
   slots[quote.index]=makeInstance(fresh.itemId,'i'+state.nextId,{source:toolShop.id});
   return result({...state,cash:state.cash-quote.price,nextId:state.nextId+1,boards:{...state.boards,[quote.boardId]:{...board,slots}}},'buy',quote.price===0?'已領取基本工具補給。':'成交：購入'+items[quote.itemId].name+'，支付 '+quote.price+' 貨款。');
-}
-export function quoteSale(state,ref){
-  if(!isShop(state)||!isVisible(state,ref))return invalid(state,'只有開店時能販售船艙或背包物品。');
-  const inst=at(state,ref);
-  if(!inst)return invalid(state,'請先選取要販售的物品。');
-  if(inst.locked)return invalid(state,'此物品不可出售。');
-  const price=buyer.prices[inst.itemId];
-  if(!Number.isFinite(price))return invalid(state,'退休漁民目前不收購這件商品。');
-  return {kind:'sale-quote',price,ref:{...ref},itemId:inst.itemId,instanceId:inst.instanceId};
-}
-export function confirmSale(state,quote){
-  if(quote?.kind!=='sale-quote')return invalid(state,'沒有待確認的販售報價。');
-  const fresh=quoteSale(state,quote.ref);
-  if(fresh.kind!=='sale-quote'||fresh.instanceId!==quote.instanceId||fresh.price!==quote.price)return invalid(state,'物品或報價已改變，請重新報價。');
-  const removed=discard(state,quote.ref);
-  return result({...removed.state,cash:state.cash+quote.price,sales:state.sales+1},'sale','成交：販售 '+items[fresh.itemId].name+'，取得 '+quote.price+' 貨款。');
 }

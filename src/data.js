@@ -30,6 +30,7 @@ export const items = Object.freeze(Object.fromEntries([
   ['shell','貝殼',null,null,'🐚','碎石灘上的貝殼。',false,true],
   ['label','破損貨運標籤',null,null,'🏷️','舊貨物留下的破損標籤。',false,true],
   ['netScrap','破網',null,null,'🕸️','割開漁網後留下的破損網片，不參與普通合成。',false,true],
+  ['parcel','未拆貨包',null,null,'📦','商人整包出售的貨物。購入後可在船上整理時拆包，內容在拆包前不公開。'],
   ['nail','生鏽鐵釘',null,null,'🔩','鏽蝕的舊鐵釘，不參與普通合成。',false,true],
 ].map(([id,name,series,level,icon,description,tool=false,junk=false])=>[id,{id,name,series,level,icon,description,tool,junk,generic:!junk&&!!series,price:null}])));
 
