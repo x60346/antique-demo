@@ -1,4 +1,4 @@
-import {itemName,items,recipes,categories,ordinaryTerminal} from './data.js';
+import {itemName,items,recipes} from './data.js';
 import {at,same,used} from './engine.js';
 import {toolShop,maps} from './game-data.js';
 import {newGame,visibleBoards,sceneCell,gameDrop,inspectGameDrop,gameDiscard,enterBay,enterLocation,currentMap,nextMapId,canAdvance,advanceMap,setPacking,returnShip,cashPrice,quoteBuy,confirmBuy,quoteSale,confirmSale,bagHasKnife,toolOfferInstance} from './game.js';
@@ -118,7 +118,7 @@ function renderShop(){
     $('buyer-demand').textContent=v.demand;
     $('offers').innerHTML=visitOffers(state).map(o=>{
       const item=items[o.itemId];
-      return '<article class="offer '+(o.instance.memoryRead?'memory-seen':'')+'" data-offer-card="'+o.offerId+'" tabindex="0" aria-label="查看 '+item.name+' '+o.price+' 貨款"><span class="offer-icon" aria-hidden="true">'+item.icon+'</span><div><strong>'+item.name+'</strong>'+flowTag(o.instance)+'<span class="offer-meta">'+(o.contents?'整包販售 · 內容未公開':item.level?'Lv.'+item.level:item.tool?'工具':'古物')+' · '+o.price+' 貨款</span><span class="offer-info">'+item.description+'</span>'+(!o.sold&&!reading?'<details class="offer-more"><summary>查看線索</summary><p>'+esc(item.description)+'</p>'+memoryDetails(o.instance)+'</details>':'')+'</div><button class="secondary" data-offer="'+o.offerId+'" '+(o.sold?'disabled':'')+'>'+ (o.sold?'已成交':'詢價購入')+'</button></article>';
+      return '<article class="offer '+(o.instance.memoryRead?'memory-seen':'')+'" data-offer-card="'+o.offerId+'" tabindex="0" aria-label="查看 '+item.name+' '+o.price+' 貨款"><span class="offer-icon" aria-hidden="true">'+item.icon+'</span><div><strong>'+item.name+'</strong>'+flowTag(o.instance)+'<span class="offer-meta">'+(o.contents?'整包 · 內容未公開 · ':item.level?'等級 '+item.level+' · ':'')+o.price+' 貨款</span><span class="offer-info">'+item.description+'</span>'+(!o.sold&&!reading?'<details class="offer-more"><summary>查看線索</summary><p>'+esc(item.description)+'</p>'+memoryDetails(o.instance)+'</details>':'')+'</div><button class="secondary" data-offer="'+o.offerId+'" '+(o.sold?'disabled':'')+'>'+ (o.sold?'已成交':'詢價購入')+'</button></article>';
     }).join('')||'<p class="muted small">這位客人只收購貨物。</p>';
     const key=state.day+':'+state.visitorIndex;
     if(chatKey!==key){
@@ -248,8 +248,8 @@ function renderBoards(){
         if(!p)return `<button class="slot empty" data-board-id="${board.id}" data-index="${i}" aria-label="${label(ref)}，空格"></button>`;
         const wanted=same(requested,ref),giftState=wanted?(board.id==='bag'?'已打包':'罐罐想要'):'';
         const displayName=itemName(inst);
-        const lvl=p.level?'Lv.'+p.level:p.tool?'工具':p.junk?'垃圾':p.id==='parcel'?'整包':'指定';
-        return `<button class="slot occupied ${p.junk?'junk':''} ${p.tool?'tool':''} ${chosen?'selected':''} ${inst.memoryRead?'memory-seen':''} ${isRisky(inst)?'risk-slot':''} ${wanted?(board.id==='bag'?'gift-packed':'gift-wanted'):''}" data-board-id="${board.id}" data-index="${i}" data-item-id="${p.id}" data-instance-id="${inst.instanceId}" title="${displayName} · ${lvl}｜${p.description}" aria-label="${label(ref)}，${displayName}，${lvl}${isRisky(inst)?'，'+flowLabel(inst):''}${wanted?'，'+giftState:''}" aria-pressed="${chosen}"><span class="level">${lvl}</span>${isRisky(inst)?'<span class="risk-dot" title="'+flowLabel(inst)+'">!</span>':''}${ordinaryTerminal(p.id)?'<span class="terminal" aria-label="普通合成終點">◆</span>':''}<span class="icon" aria-hidden="true">${p.icon}</span><span class="name">${displayName}</span>${wanted?'<span class="gift-marker">'+giftState+'</span>':''}</button>`;
+        const lvl=p.level?'等級 '+p.level:'';
+        return `<button class="slot occupied ${chosen?'selected':''} ${inst.memoryRead?'memory-seen':''} ${isRisky(inst)?'risk-slot':''} ${wanted?(board.id==='bag'?'gift-packed':'gift-wanted'):''}" data-board-id="${board.id}" data-index="${i}" data-item-id="${p.id}" data-instance-id="${inst.instanceId}" title="${esc(displayName)}${lvl?' · '+lvl:''}" aria-label="${label(ref)}，${esc(displayName)}${lvl?'，'+lvl:''}${isRisky(inst)?'，'+flowLabel(inst):''}${wanted?'，'+giftState:''}" aria-pressed="${chosen}">${p.level?'<span class="level" aria-hidden="true">'+p.level+'</span>':''}${isRisky(inst)?'<span class="risk-dot" title="'+flowLabel(inst)+'">!</span>':''}<span class="icon" aria-hidden="true">${p.icon}</span>${wanted?'<span class="gift-marker" aria-hidden="true">'+(board.id==='bag'?'✓':'♥')+'</span>':''}</button>`;
       }).join('')}</div>
     </section>`).join('');
   renderDetail();
@@ -279,8 +279,8 @@ function renderDetail(){
     $('detail').innerHTML=`<div class="item-detail"><span class="detail-icon" aria-hidden="true">${cell.icon}</span><div><h4>${cell.name}</h4><div class="tags"><span class="tag">${cell.kind==='terrain'?'地形 · 不可拾取':cell.kind==='entrance'?'入口 · 單向接續':'場景物件 · 不可拾取'}</span></div><p>${cell.kind==='terrain'?(cell.description??'此處不能放置物品。'):cell.kind==='entrance'?cell.description:cell.spent?(cell.spentDescription??'本趟已完成互動，重新造訪才會恢復。'):cell.description}</p>${cell.id&&state.mapObjects?.[cell.id]?.memoryRead?'<div class="memory-record"><strong>已讀取的記憶</strong><p>'+esc(sceneMemories[cell.id])+'</p></div>':''}</div></div>`;return;
   }
   if(!inst){$('detail').textContent='將滑鼠移到物品上，或點選物品查看說明。';return;}
-  const p=items[inst.itemId],tags=[p.level?'Lv.'+p.level:'無階級',...categories(p.id),ordinaryTerminal(p.id)?'普通合成終點':'',p.junk?'不可普通合成':''].filter(Boolean);
-  $('detail').innerHTML=`<div class="item-detail"><span class="detail-icon" aria-hidden="true">${p.icon}</span><div><h4>${itemName(inst)}</h4><div class="tags">${tags.map(t=>'<span class="tag">'+t+'</span>').join('')}</div><p>${p.description}</p><p>取得來源：${sourceName(inst.source)}</p>${inst.sourceHistory?.length?'<p>組件取得來源：'+inst.sourceHistory.map(sourceName).join('、')+'</p>':''}<p>流通狀態：${flowTag(inst)}</p>${memoryDetails(inst)}</div></div>`;
+  const p=items[inst.itemId];
+  $('detail').innerHTML=`<div class="item-detail"><span class="detail-icon" aria-hidden="true">${p.icon}</span><div><h4 class="detail-item-title">${esc(itemName(inst))}${p.level?'<span class="detail-level" aria-label="等級 '+p.level+'">'+p.level+'</span>':''}</h4><p>${p.description.replace(/，不參與普通合成。/g,'。')}</p><p>取得來源：${sourceName(inst.source)}</p>${inst.sourceHistory?.length?'<p>組件取得來源：'+inst.sourceHistory.map(sourceName).join('、')+'</p>':''}<p>流通狀態：${flowTag(inst)}</p>${memoryDetails(inst)}</div></div>`;
 }
 function select(ref){
   const cell=sceneCell(state,ref),inst=at(state,ref);
@@ -367,7 +367,7 @@ window.addEventListener('pointermove',e=>{
     document.querySelectorAll('.selected').forEach(el=>{el.classList.remove('selected');el.setAttribute('aria-pressed','false');});
     slotEl(pointer.from)?.classList.add('drag-source');
     const p=items[at(state,pointer.from).itemId];
-    const ghost=document.createElement('div');ghost.id='ghost';ghost.className='ghost';ghost.innerHTML='<span>'+p.icon+'</span>'+p.name;document.body.append(ghost);
+    const ghost=document.createElement('div');ghost.id='ghost';ghost.className='ghost';ghost.innerHTML='<span class="icon">'+p.icon+'</span>'+(p.level?'<span class="level">'+p.level+'</span>':'');document.body.append(ghost);
     renderDetail();showLegalTargets(pointer.from);
   }
   if(pointer.dragging){e.preventDefault();pointer.lastX=e.clientX;pointer.lastY=e.clientY;if(pointer.touch&&!scrollFrame)scrollFrame=requestAnimationFrame(edgeScroll);const ghost=$('ghost');ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px';updateTarget(e.clientX,e.clientY);}
