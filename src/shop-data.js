@@ -1,10 +1,10 @@
 import {buyer} from './game-data.js';
 
 // The list is deliberately small for Stage 4. Day parity changes the actual offer pool.
-export const shopConfig=Object.freeze({order:['retired-fisher','secondhand','collector','artisan','broker'],daysPerStockCycle:2});
-export const visitors=Object.freeze({
+export const shopConfig=Object.freeze({order:['retired-fisher','secondhand','collector','artisan','broker','fishing-supplier','antique-buyer','figure-seller','port-buyer'],daysPerStockCycle:2});
+const visitorTemplates=Object.freeze({
   'retired-fisher':{
-    ...buyer,icon:'🧔',role:'買賣皆可',demand:'繩索、各階漁船模型、舊漁具與小垃圾。',
+    ...buyer,icon:'🧔',role:'買家',demand:'繩索、各階漁船模型、舊漁具與小垃圾。',
     stock:[
       [{id:'rope',itemId:'R1',price:4},{id:'hook',itemId:'hook',price:3}],
       [{id:'boat',itemId:'B1',price:6},{id:'rope',itemId:'R1',price:4}]
@@ -12,7 +12,7 @@ export const visitors=Object.freeze({
     chats:{'漁灣近況':'礁石旁常有漁網和漂流木箱。別忘了帶小刀。','打撈工具':'鐵鉤配上長麻繩，便能拉起水面上的東西。','收購偏好':'不一定要成套，單件船模和短麻繩也很實用。'}
   },
   secondhand:{
-    id:'secondhand',name:'二手古物商',icon:'🧳',role:'買賣皆可',dialogue:'我收了一批舊貨。可以單買幾件，也有不拆賣的整包。',
+    id:'secondhand',name:'二手古物商',icon:'🧳',role:'賣家',dialogue:'我收了一批舊貨。可以單買幾件，也有不拆賣的整包。',
     demand:'人偶、陶器、印刷品、繩索、船模與常見古物。',
     prices:{A1:4,A2:9,A3:18,B1:5,B2:9,B3:15,F1:9,F2:20,X2:25,damagedFigure:1,figureMold:6,memorialPainting:8,companyMedal:7,C1:5,C2:11,C3:22,D1:3,D2:8,R1:3,R2:8,scrap:1,nail:1,label:1,float:1,netScrap:1,glass:1,blueGlass:1,capBadge:3,shell:1,compass:7,bell:8,shuttle:4,hook:2},
     visitVariants:[{}, {role:'賣家',dialogue:'今天我只帶貨來賣，等下次再收購。這回也有一包不可拆賣的貨物。',demand:'本次來訪只販售，不收購。',prices:{}}],
@@ -35,14 +35,14 @@ export const visitors=Object.freeze({
     chats:{'貨品來源':'最近港區正在查核登錄記號與失竊貨物。交易前應先弄清楚來源。','普通古物':'如果是一般合法貨品，我當然也願意收購。'}
   },
   artisan:{
-    id:'artisan',name:'人偶工匠',icon:'🧑‍🎨',role:'買賣皆可',dialogue:'普羅旺斯的陶土人偶，工匠把每個人的職業與神情做得不同。看看底座的刻印吧。',
+    id:'artisan',name:'人偶工匠',icon:'🧑‍🎨',role:'買家',dialogue:'普羅旺斯的陶土人偶，工匠把每個人的職業與神情做得不同。看看底座的刻印吧。',
     demand:'地方人偶、村落人偶組、模具與損壞的人偶；具有早期工坊印記者加價。',
     prices:{A1:5,A2:10,A3:21,damagedFigure:1,figureMold:10},preference:{items:['A1','A2','A3'],provenance:'普羅旺斯工坊',bonus:2},
     stock:[[{id:'figure',itemId:'A1',profile:'figure',price:5},{id:'new-figure',itemId:'A1',profile:'figureNew',price:4}],[{id:'group',itemId:'A2',price:10},{id:'mold',itemId:'figureMold',price:7}]],
     chats:{'工坊印記':'早期作品底座常有工匠的壓印；新製品也有價值，但我會依製作年代出價。','地方人偶':'兩件小人偶可整理為人物組；人物組與小漁船也能組成港口景象。'}
   },
   broker:{
-    id:'broker',name:'港口仲介',icon:'🧑‍💼',role:'買賣皆可',dialogue:'港口來往的收藏不少。貨運資料、船名、登錄標記，最好都留著。',
+    id:'broker',name:'港口仲介',icon:'🧑‍💼',role:'賣家',dialogue:'港口來往的收藏不少。貨運資料、船名、登錄標記，最好都留著。',
     demand:'古錢幣、港市印刷品、古港文物收藏組、船模與航海紀念品。',
     prices:{F1:10,F2:23,X2:29,D1:4,D2:9,B1:6,B2:11,B3:18,companyMedal:10,memorialPainting:9,bell:10,compass:9},
     stock:[[{id:'legal-coin',itemId:'F1',profile:'coinDocumented',price:8},{id:'medal',itemId:'companyMedal',price:6}],[{id:'limited-coin',itemId:'F1',price:7,restrictions:['marseille']},{id:'book',itemId:'D2',price:9}]],
@@ -55,5 +55,20 @@ export const visitors=Object.freeze({
     stock:[[],[]],
     chats:{'收藏偏好':'成套藏品的完整性很重要，尤其是保存良好的地方工藝。','委託來源':'我希望找到沿岸漁灣或漁具小屋取得的單件小漁船模型。','來源紀錄':'請留意物品的取得地點；一般購買的船模不符合這項委託。'}
   }
+});
+// Separate permanent buying and selling roles while retaining the old stock and prices.
+const {['retired-fisher']:fisher,secondhand,artisan,broker,...other}=visitorTemplates;
+const buyerOnly=(v)=>({...v,role:'買家',stock:[[],[]]});
+const sellerOnly=(v)=>({...v,role:'賣家',prices:{},demand:'',visitVariants:undefined,preference:undefined});
+export const visitors=Object.freeze({
+  ...other,
+  'retired-fisher':buyerOnly(fisher),
+  secondhand:sellerOnly(secondhand),
+  artisan:buyerOnly(artisan),
+  broker:sellerOnly(broker),
+  'fishing-supplier':sellerOnly({...fisher,id:'fishing-supplier',name:'漁具商',icon:'🧰',dialogue:'我帶了幾件舊漁具供你挑選。',chats:{'漁灣近況':fisher.chats['漁灣近況'],'打撈工具':fisher.chats['打撈工具']}}),
+  'antique-buyer':buyerOnly({...secondhand,id:'antique-buyer',name:'古物收購商',icon:'🧐',visitVariants:undefined,dialogue:'我正在收購地方古物與各式舊貨。',chats:{'古物行情':secondhand.chats['古物行情']}}),
+  'figure-seller':sellerOnly({...artisan,id:'figure-seller',name:'陶土人偶商',icon:'🧺',dialogue:'我帶了幾個工坊製作的人偶。'}),
+  'port-buyer':buyerOnly({...broker,id:'port-buyer',name:'航海文物買家',icon:'🗺️',dialogue:'我正在尋找與港口歷史相關的藏品。'}),
 });
 export const commission=Object.freeze({id:'fisher-boat',customerId:'collector',itemId:'B1',level:1,sources:['bay','hut'],price:15,name:'找尋舊漁船模型',description:'小漁船模型（Lv.1），取得地點須為沿岸漁灣或漁具小屋。報酬 15 貨款。'});

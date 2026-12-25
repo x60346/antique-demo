@@ -81,7 +81,7 @@ export function inspectGameDrop(state,from,to){
   if(cell){
     if(actor.locked)return {kind:'invalid',message:'此物品已鎖定，不可操作。'};
     if(cell.kind==='terrain')return {kind:'invalid',message:cell.description??'地形不可放置或拾取物品。'};
-    if(cell.kind==='entrance')return {kind:'invalid',message:'入口不可放置物品；請先取消選取，再點選入口。'};
+    if(cell.kind==='entrance')return {kind:'invalid',message:'入口不可放置物品；請使用上方前往下一張地圖的按鈕。'};
     if(cell.spent)return {kind:'invalid',message:'此場景物件已處理，本趟不再產生物品。'};
     if(state.packing)return {kind:'invalid',message:'打包時只能整理物品；請先繼續探索。'};
     if(actor.itemId!==cell.tool)return {kind:'invalid',message:'需要'+items[cell.tool].name+'才能處理'+cell.name+'。'};

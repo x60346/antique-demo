@@ -2,9 +2,9 @@
 <html lang="zh-Hant">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#172e35"><title>古物走私商｜馬賽試玩</title><link rel="stylesheet" href="./src/style.css"></head>
 <body>
-<header class="top"><div class="brand"><span class="brand-mark" aria-hidden="true">⚓</span><div><h1>古物走私商</h1><p>馬賽 · 開店與探索</p></div></div><div class="header-right"><div class="cash-block"><span>貨款</span><strong id="cash">10</strong></div><span class="version">階段 8 · v0.8.0</span><button class="secondary" id="menu-open" aria-label="遊戲選單">選單</button></div></header>
+<header class="top"><div class="brand"><span class="brand-mark" aria-hidden="true">⚓</span><div><h1>古物走私商</h1><p>馬賽 · 開店與探索</p></div></div><div class="header-right"><div class="cash-block"><span>貨款</span><strong id="cash">10</strong></div><span class="version">階段 8 · v0.8.1</span><button class="secondary" id="menu-open" aria-label="遊戲選單">選單</button></div></header>
 <main>
-  <div class="toolbar"><div><h2 id="scene-title">開店</h2><p id="scene-hint">拖曳物品至另一格，或點選物品後再點選目的格。</p></div><div class="buttons scene-actions"><button id="read-toggle" class="read-toggle" aria-pressed="false">讀取模式</button><button id="scene-secondary" class="secondary">前往私人貨倉</button><button id="next-map" class="secondary" hidden>前往下一張地圖</button><button id="scene-primary" class="primary">前往沿岸漁灣</button></div></div>
+  <div class="toolbar"><div><h2 id="scene-title">開店</h2><p id="scene-hint">點選查看物品；拖曳才會移動、交換或合成。</p></div><div class="buttons scene-actions"><button id="tool-toggle" class="primary" aria-expanded="false">🔧 常設工具店</button><button id="read-toggle" class="read-toggle" aria-pressed="false">讀取模式</button><button id="scene-secondary" class="secondary">前往私人貨倉</button><button id="next-map" class="secondary" hidden>前往下一張地圖</button><button id="scene-primary" class="primary">前往沿岸漁灣</button></div></div>
   <section class="world-bar panel" aria-label="港口與旅程">
     <div class="port-status"><strong>馬賽港</strong><span id="port-values" hidden></span><small id="port-update"></small></div>
     <div class="buttons"><button class="secondary" id="recipes-open">配方</button><button class="secondary" id="newspaper">📰 晚星日報</button><button class="secondary" id="collection" aria-label="查看船艙與罐罐收藏">🏺 船艙與罐罐</button></div>
@@ -24,15 +24,15 @@
   </section>
     </div>
   <section id="trade" aria-label="交易櫃檯">
-    <div class="shop-heading"><div><strong id="day-status"></strong><span id="visitor-status"></span></div><div class="buttons"><button id="next-visitor" class="secondary">下一位來客</button><button id="shop-day" class="secondary">結束營業</button><button id="tool-toggle" class="primary" aria-expanded="false">拜訪常設工具店</button></div></div>
+    <div class="shop-heading"><div><strong class="counter-title">交易櫃檯</strong></div><div><strong id="day-status"></strong><span id="visitor-status"></span></div><div class="buttons"><button id="next-visitor" class="secondary">下一位來客</button><button id="shop-day" class="secondary">結束營業</button></div></div>
     <div class="panel visitor-panel" id="visitor-panel">
       <div class="visitor-top"><div class="trade-icon" id="visitor-icon" aria-hidden="true"></div><div><div class="visitor-name"><h3 id="buyer-name"></h3><span id="buyer-role" class="tag"></span></div><p id="buyer-dialogue"></p></div></div>
       <div class="visitor-grid">
         <div class="sale-section">
           <h4>客人收購</h4><p id="buyer-demand"></p>
           <div class="sale-box"><span id="sale-preview">先點選欲售物品</span><button id="sell" class="primary" disabled>販售選取物品</button></div>
-          <details class="chat-section"><summary>客人聊聊</summary><div class="chat-controls"><select id="chat-topic" aria-label="聊天主題"></select><button id="chat-ask" class="secondary">聊聊</button></div><p id="chat-reply" aria-live="polite"></p></details>
         </div>
+          <details class="chat-section"><summary>客人聊聊</summary><div class="chat-controls"><select id="chat-topic" aria-label="聊天主題"></select><button id="chat-ask" class="secondary">聊聊</button></div><p id="chat-reply" aria-live="polite"></p></details>
         <div class="offer-section">
           <div class="section-head"><h4>來客販售</h4><label class="destination-label">購入放入 <select id="offer-destination"><option value="bag">背包</option><option value="cabin">船艙</option></select></label></div>
           <div id="offers" class="offers"></div>
@@ -60,6 +60,6 @@
 <dialog id="gift-dialog" class="world-dialog"><div class="museum"><div class="dialog-title"><h2>送給罐罐</h2><form method="dialog"><button class="secondary">關閉贈禮</button></form></div><p>選擇船艙或背包裡的一件物品。確認送出後才會移除物品。</p><div id="gift-options"></div></div></dialog>
 <dialog id="collection-dialog" class="world-dialog"><div class="museum"><div class="dialog-title"><h2>船艙與罐罐</h2><form method="dialog"><button class="secondary">關閉收藏</button></form></div><div id="collection-content"></div><button class="primary" id="collection-gift">送給罐罐</button></div></dialog>
 <dialog id="recipes-dialog" class="world-dialog"><div class="museum"><div class="dialog-title"><h2>合成配方</h2><form method="dialog"><button class="secondary">關閉配方</button></form></div><p>兩件符合配方的物品合成一件，結果留在目標格。</p><div id="recipes" class="recipes"></div></div></dialog>
-<dialog id="menu-dialog" class="world-dialog"><div class="museum"><div class="dialog-title"><h2>遊戲選單</h2><form method="dialog"><button class="secondary">返回遊戲</button></form></div><p id="save-summary">尚無本機存檔。</p><div class="save-actions"><button id="save-game" class="primary">儲存進度</button><button id="load-game" class="secondary">讀取存檔</button><button id="restart-game" class="danger">重新開始</button></div><p class="small">一個本機存檔，儲存會覆蓋上次進度。重新開啟網頁時會載入上次手動儲存的進度。</p><div class="menu-info"><strong id="progress"></strong><button id="guide-toggle" class="secondary">顯示遊玩引導</button></div><details><summary>基本玩法</summary><ol><li>選取物件後點目的格，或拖曳；綠框可合成，金框可移動或交換，藍框可使用工具。</li><li>交易櫃檯可購買商品、販售選取物或聊聊；隨時拜訪工具店。</li><li>探索僅帶背包物品；回船前先打包。進入另一張地圖前也要整理背包。</li><li>開啟讀取模式一次記錄目前場景，移到物品查看記憶。讀取期間暫停交易與整理。</li><li>報紙提供行情與探索變化，罐罐提供提示與贈禮互動。</li></ol></details><p id="save-error" role="status"></p></div></dialog>
+<dialog id="menu-dialog" class="world-dialog"><div class="museum"><div class="dialog-title"><h2>遊戲選單</h2><form method="dialog"><button class="secondary">返回遊戲</button></form></div><p id="save-summary">尚無本機存檔。</p><div class="save-actions"><button id="save-game" class="primary">儲存進度</button><button id="load-game" class="secondary">讀取存檔</button><button id="restart-game" class="danger">重新開始</button></div><p class="small">一個本機存檔，儲存會覆蓋上次進度。重新開啟網頁時會載入上次手動儲存的進度。</p><div class="menu-info"><strong id="progress"></strong><button id="guide-toggle" class="secondary">顯示遊玩引導</button></div><details><summary>基本玩法</summary><ol><li>點選只查看或選取物品；拖曳才會操作。綠框可合成，金框可移動或交換，藍框可使用工具。</li><li>來客分為買家與賣家，交易櫃檯只顯示當前角色可做的操作；上方可隨時拜訪工具店。</li><li>探索僅帶背包物品；回船前先打包。進入另一張地圖前也要整理背包。</li><li>開啟讀取模式一次記錄目前場景，移到物品查看記憶。讀取期間暫停交易與整理。</li><li>報紙提供行情與探索變化，罐罐提供提示與贈禮互動。</li></ol></details><p id="save-error" role="status"></p></div></dialog>
 <script type="module" src="./src/app.js"></script>
 </body></html>

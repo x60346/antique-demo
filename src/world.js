@@ -38,7 +38,7 @@ export function mapAdditions(state,mapId){
 }
 export const demandBonus=(state,buyerId,itemId)=>activeNews(state).filter(n=>(n.buyer===buyerId||n.buyers?.includes(buyerId))&&n.items.includes(itemId)).reduce((sum,n)=>sum+n.bonus,0);
 export const newsStock=(state,buyerId)=>activeNews(state).filter(n=>n.stockBuyer===buyerId).flatMap(n=>n.stockAdditions);
-export const dayVisitors=state=>['retired-fisher','secondhand','collector',...(state.day>=2?['proxy']:[]),...(state.day===2||state.inspectionRepeatDay===state.day?['inspector']:[]),'artisan','broker'];
+export const dayVisitors=state=>['retired-fisher','secondhand','collector',...(state.day>=2?['proxy']:[]),...(state.day===2||state.inspectionRepeatDay===state.day?['inspector']:[]),'artisan','broker','fishing-supplier','antique-buyer','figure-seller','port-buyer'];
 export const giftKey=i=>i?.giftVariant==='roundFigure'?'roundFigure':i?.itemId;
 export function packingRequest(state){
   // Only a matching special item, once per trip. It stays in its current grid.

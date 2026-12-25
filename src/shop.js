@@ -15,9 +15,11 @@ export const activeVisitor=state=>{
 };
 export const visitOffers=state=>{
   const v=activeVisitor(state);
-  if(!v)return [];
+  if(!v||v.role!=='賣家')return [];
   return [...v.stock[(state.day-1)%shopConfig.daysPerStockCycle],...newsStock(state,v.id)].map(o=>{
-    const offerId=visitKey(state)+':'+o.id;
+    // Keep legacy offer keys for split merchants so existing local saves cannot repurchase sold stock.
+    const legacyId={'fishing-supplier':'retired-fisher','figure-seller':'artisan'}[v.id]??v.id;
+    const offerId=state.day+':'+dayVisitors(state).indexOf(legacyId)+':'+o.id;
     const instance=makeInstance(o.itemId,'offer:'+offerId,{source:v.id,profile:o.profile,restrictions:o.restrictions??[],stolen:!!o.stolen,...(o.contents?{parcelContents:[...o.contents]}:{}),memoryRead:!!state.offerReads?.[offerId]});
     return {...o,offerId,instance,sold:state.soldOffers.includes(offerId)};
   });
@@ -58,6 +60,7 @@ export function confirmOffer(state,quote){
 export function quoteSale(state,ref){
   const v=activeVisitor(state);
   if(!v||!ownedBoard(ref?.boardId))return invalid(state,'營業期間才能向來客出售船艙或背包物品。');
+  if(v.role!=='買家')return invalid(state,'這位是賣家，只販售商品。');
   const inst=at(state,ref);
   if(!inst)return invalid(state,'請先選取要販售的物品。');
   if(inst.locked)return invalid(state,'此物品不可出售。');

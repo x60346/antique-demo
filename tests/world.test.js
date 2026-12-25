@@ -38,7 +38,7 @@ test('second-day dealer sells a restricted but not stolen coin, collector refuse
 });
 test('inspection: ordinary transaction works, risky quote does not punish, confirmation forfeits one item only',()=>{
   let s=visitor(day(newGame()),'inspector');
-  assert.equal(dayVisitors(s).length,7);assert.notEqual(activeVisitor(s).name,'便衣稽查員');
+  assert.equal(dayVisitors(s).length,11);assert.notEqual(activeVisitor(s).name,'便衣稽查員');
   s.boards.bag.slots[0]=makeInstance('F1','restricted',{restrictions:['marseille']});
   s.boards.bag.slots[1]=makeInstance('C1','ordinary');
   const normal=confirmSale(s,quoteSale(s,b(1))).state;assert.equal(normal.cash,s.cash+9);assert.equal(normal.inspectionCount,0);

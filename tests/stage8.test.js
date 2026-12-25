@@ -63,6 +63,6 @@ test('manual save is isolated from later changes; reset removes old slot and mis
 test('full or empty inventory does not block recovery, warehouse entrance is free and allows leaving',()=>{
  let s=newGame();s={...s,cash:0};for(const r of [c(0),c(1),c(2)])s=gameDiscard(s,r).state;
  s=enterLocation(s,'warehouse').state;s=drop(s,e(9),b(0));s=back(s);assert.equal(at(s,b(0)).itemId,'D1');
- s=visit(s,'secondhand');s=sell(s,b(0));assert.equal(s.cash,3);s=buy(s,'knife');assert.equal(s.cash,3);assert.equal(at(s,b(0)).itemId,'knife');
+ s=visit(s,'antique-buyer');s=sell(s,b(0));assert.equal(s.cash,3);s=buy(s,'knife');assert.equal(s.cash,3);assert.equal(at(s,b(0)).itemId,'knife');
  assert.equal(roundtrip(s).state.cash,3);
 });

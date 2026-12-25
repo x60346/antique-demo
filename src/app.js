@@ -104,11 +104,13 @@ function renderShop(){
   $('next-visitor').textContent=state.visitorIndex===dayVisitors(state).length-1?'送走最後一位來客':'下一位來客';
   $('shop-day').textContent=state.open?'結束營業':'再次營業';
   $('tool-toggle').setAttribute('aria-expanded',String(toolsOpen));
-  $('tool-toggle').textContent=toolsOpen?'返回交易櫃檯':'拜訪常設工具店';
+  $('tool-toggle').textContent=toolsOpen?'返回交易櫃檯':'🔧 常設工具店';
   $('tools-panel').hidden=!toolsOpen;
   $('visitor-panel').hidden=!v||toolsOpen;
   $('closed-shop').hidden=!!v||toolsOpen;
   if(v){
+    document.querySelector('.sale-section').hidden=v.role!=='買家';
+    document.querySelector('.offer-section').hidden=v.role!=='賣家';
     $('visitor-icon').textContent=v.icon;
     $('buyer-name').textContent=v.name;
     $('buyer-role').textContent=v.role;
@@ -138,11 +140,12 @@ function renderContext(){
   document.body.classList.toggle('exploring',!shop);
   $('cash').textContent=state.cash;
   $('trade').hidden=!shop;
+  $('tool-toggle').hidden=!shop;
   $('explore-note').hidden=shop;
   $('scene-title').textContent=shop?(state.open?'開店｜船上交易':'打烊｜船上整理'):(state.packing?'打包｜':'探索｜')+map.name;
   $('scene-hint').textContent=shop
     ?'迎接來客，或整理貨物、補充工具後前往探索。'
-    :(state.packing?'整理並決定要帶回的物品；回船後地圖不保留。':'拖曳或點選工具，再選擇場景物件；散落物可自行拾取。');
+    :(state.packing?'整理並決定要帶回的物品；回船後地圖不保留。':'將工具拖到場景物件；拖曳散落物至背包。');
   $('scene-primary').textContent=shop?'前往沿岸漁灣':state.packing?'確認返回船上':'開始打包';
   $('scene-secondary').hidden=!shop&&!state.packing;
   $('scene-secondary').textContent=shop?'前往私人貨倉':'繼續探索';
@@ -239,9 +242,10 @@ function renderBoards(){
         if(cell){
           const kind=cell.kind==='terrain'?cell.type:cell.kind==='entrance'?'entrance':'object';
           const sub=cell.kind==='entrance'?'入口':cell.kind==='object'?(cell.spent?'已處理':items[cell.tool].name):'地形';
-          return `<button class="slot scenery ${kind} ${cell.spent?'spent':''} ${cell.id&&state.mapObjects?.[cell.id]?.memoryRead?'memory-seen':''}" data-board-id="${board.id}" data-index="${i}" title="${cell.description??cell.name}" aria-label="${cell.name}，${sub}"><span class="level">${sub}</span><span class="icon" aria-hidden="true">${cell.icon}</span><span class="name">${cell.name}</span></button>`;
+          if(cell.kind==='terrain')return `<div class="slot terrain ${kind}" data-board-id="${board.id}" data-index="${i}" aria-label="${cell.name}（不可放置）" role="img" title="${cell.name}"><span class="icon" aria-hidden="true">${cell.icon}</span></div>`;
+          return `<button class="slot scenery ${chosen?'selected':''} ${kind} ${cell.spent?'spent':''} ${cell.id&&state.mapObjects?.[cell.id]?.memoryRead?'memory-seen':''}" data-board-id="${board.id}" data-index="${i}" title="${cell.description??cell.name}" aria-label="${cell.name}，${sub}"><span class="icon" aria-hidden="true">${cell.icon}</span></button>`;
         }
-        if(!p)return `<button class="slot empty" data-board-id="${board.id}" data-index="${i}" aria-label="${label(ref)}，空格"><span class="number">${i+1}</span></button>`;
+        if(!p)return `<button class="slot empty" data-board-id="${board.id}" data-index="${i}" aria-label="${label(ref)}，空格"></button>`;
         const wanted=same(requested,ref),giftState=wanted?(board.id==='bag'?'已打包':'罐罐想要'):'';
         const displayName=itemName(inst);
         const lvl=p.level?'Lv.'+p.level:p.tool?'工具':p.junk?'垃圾':p.id==='parcel'?'整包':'指定';
@@ -249,13 +253,13 @@ function renderBoards(){
       }).join('')}</div>
     </section>`).join('');
   renderDetail();
-  showLegalTargets(selected);
+  showLegalTargets(pointer?.dragging?pointer.from:null);
   lockReadingControls();
 }
 function renderDetail(){
   if(reading)return;
-  renderDropPreview(selected,hover);
-  const ref=hover&&(at(state,hover)||sceneCell(state,hover))?hover:selected;
+  renderDropPreview(pointer?.dragging?pointer.from:null,targetRef);
+  const ref=selected??(hover&&(at(state,hover)||sceneCell(state,hover)?.kind!=='terrain'&&sceneCell(state,hover))?hover:null);
   const inst=at(state,ref);
   $('discard').disabled=!at(state,selected)||!!at(state,selected)?.locked;
   $('discard').textContent=at(state,selected)?'丟棄：'+itemName(at(state,selected)):'丟棄選取物品';
@@ -279,11 +283,12 @@ function renderDetail(){
   $('detail').innerHTML=`<div class="item-detail"><span class="detail-icon" aria-hidden="true">${p.icon}</span><div><h4>${itemName(inst)}</h4><div class="tags">${tags.map(t=>'<span class="tag">'+t+'</span>').join('')}</div><p>${p.description}</p><p>取得來源：${sourceName(inst.source)}</p>${inst.sourceHistory?.length?'<p>組件取得來源：'+inst.sourceHistory.map(sourceName).join('、')+'</p>':''}<p>流通狀態：${flowTag(inst)}</p>${memoryDetails(inst)}</div></div>`;
 }
 function select(ref){
-  if(!at(state,ref)){
-    const cell=sceneCell(state,ref);if(cell){hover=ref;renderDetail();if(cell.kind==='entrance'){requestAdvance();return;}notify(cell.kind==='terrain'?(cell.description??'此處是地形，不可移動。'):cell.spent?(cell.spentDescription??'本趟已完成互動。'):'請將'+items[cell.tool].name+'拖到'+cell.name+'，或先點選工具再點場景。');return;}
-    notify('此格沒有物品，請先選取一件物品。','error');return;}
-  selected=ref;hover=null;renderBoards();slotEl(ref)?.focus({preventScroll:true});
-  notify('已選取 '+items[at(state,ref).itemId].name+'；請點選目的格，或按下取消選取。');
+  const cell=sceneCell(state,ref),inst=at(state,ref);
+  selected=inst||cell&&cell.kind!=='terrain'?ref:null;
+  hover=selected;renderBoards();slotEl(ref)?.focus({preventScroll:true});
+  if(inst)notify('已選取 '+itemName(inst)+'；拖曳才會移動、交換或合成。');
+  else if(cell&&cell.kind!=='terrain')notify(cell.description??cell.name);
+  else notify('已取消選取。');
 }
 function perform(from,to){
   const result=gameDrop(state,from,to);
@@ -298,9 +303,8 @@ function perform(from,to){
 }
 function activate(ref){
   if(!ref)return;
+  if(sceneCell(state,ref)?.kind==='terrain')return;
   if(reading){inspectBoard(ref);return;}
-  if(selected&&same(selected,ref)){selected=null;hover=ref;renderBoards();notify('已取消選取。');slotEl(ref)?.focus({preventScroll:true});return;}
-  if(selected){perform(selected,ref);return;}
   select(ref);
 }
 const boardRoot=$('boards');
@@ -314,7 +318,7 @@ boardRoot.addEventListener('pointerdown',e=>{
   if(reading||!e.isPrimary||e.button!==0||pointer)return;
   ignoreClickUntil=0;
   const ref=coords(e.target);if(!ref||!at(state,ref))return;
-  pointer={id:e.pointerId,from:ref,x:e.clientX,y:e.clientY,dragging:false};
+  pointer={id:e.pointerId,from:ref,x:e.clientX,y:e.clientY,dragging:false,touch:e.pointerType==='touch',lastX:e.clientX,lastY:e.clientY};
 });
 function showLegalTargets(from){
   for(const el of boardRoot.querySelectorAll('.slot')){
@@ -347,23 +351,32 @@ function updateTarget(x,y){
   if(to){const result=inspectGameDrop(state,pointer.from,to);slotEl(to)?.classList.add('target-'+result.kind);renderDropPreview(pointer.from,to);notify(result.message,result.kind==='invalid'?'error':'info');}
   else {$('drop-preview').hidden=true;notify('移至有效格位以操作；放在外側不會丟棄。');}
 }
+let scrollFrame=0;
+function edgeScroll(){
+  if(!pointer?.dragging||!pointer.touch){scrollFrame=0;return;}
+  const y=pointer.lastY,edge=65,h=window.innerHeight;
+  const dy=y<edge?-Math.min(16,(edge-y)/4):y>h-edge?Math.min(16,(y-h+edge)/4):0;
+  if(dy){const before=window.scrollY;window.scrollBy(0,dy);if(window.scrollY!==before)updateTarget(pointer.lastX,y);}
+  scrollFrame=requestAnimationFrame(edgeScroll);
+}
 window.addEventListener('pointermove',e=>{
   if(!pointer||e.pointerId!==pointer.id)return;
   if(!pointer.dragging&&Math.hypot(e.clientX-pointer.x,e.clientY-pointer.y)>7){
     pointer.dragging=true;selected=null;hover=null;
     // Maintain DOM while the pointer is engaged, so touch drag remains stable.
-    document.querySelectorAll('.selected').forEach(el=>el.classList.remove('selected'));
+    document.querySelectorAll('.selected').forEach(el=>{el.classList.remove('selected');el.setAttribute('aria-pressed','false');});
     slotEl(pointer.from)?.classList.add('drag-source');
     const p=items[at(state,pointer.from).itemId];
     const ghost=document.createElement('div');ghost.id='ghost';ghost.className='ghost';ghost.innerHTML='<span>'+p.icon+'</span>'+p.name;document.body.append(ghost);
     renderDetail();showLegalTargets(pointer.from);
   }
-  if(pointer.dragging){e.preventDefault();const ghost=$('ghost');ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px';updateTarget(e.clientX,e.clientY);}
+  if(pointer.dragging){e.preventDefault();pointer.lastX=e.clientX;pointer.lastY=e.clientY;if(pointer.touch&&!scrollFrame)scrollFrame=requestAnimationFrame(edgeScroll);const ghost=$('ghost');ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px';updateTarget(e.clientX,e.clientY);}
 },{passive:false});
 let ignoreClickUntil=0;
 function endPointer(e,cancel=false){
   if(!pointer||e.pointerId!==pointer.id)return;
   const p=pointer;
+  if(scrollFrame){cancelAnimationFrame(scrollFrame);scrollFrame=0;}
   if(p.dragging){
     const to=cancel?null:coords(document.elementFromPoint(e.clientX,e.clientY));
     clearTarget();$('ghost')?.remove();slotEl(p.from)?.classList.remove('drag-source');

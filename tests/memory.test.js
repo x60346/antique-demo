@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {at,used} from '../src/engine.js';
 import {newGame,gameDrop,enterBay,enterLocation,advanceMap,quoteBuy,confirmBuy,setPacking,returnShip,quoteSale,confirmSale} from '../src/game.js';
-import {visitOffers,nextVisitor,closeShop,openShop,quoteOffer,confirmOffer,quoteUnpack,confirmUnpack} from '../src/shop.js';
+import {activeVisitor,visitOffers,nextVisitor,closeShop,openShop,quoteOffer,confirmOffer,quoteUnpack,confirmUnpack} from '../src/shop.js';
 import {readInventory,readOffer,readScene,readVisibleMemories,memoryText} from '../src/memory.js';
 const r=(boardId,index)=>({boardId,index}),c=i=>r('cabin',i),b=i=>r('bag',i),e=i=>r('explore',i);
+const buyer=s=>{while(activeVisitor(s)?.id!=='antique-buyer'&&activeVisitor(s))s=nextVisitor(s).state;return s;};
 const dealer=s=>nextVisitor(s).state;
 const offer=(s,id)=>visitOffers(s).find(x=>x.id===id);
 const read=(s,ref)=>readInventory(s,ref).state;
@@ -46,7 +47,7 @@ test('offer memory persists through quote cancellation, tools, exploration and t
 test('equally priced plates have fixed different true resale values, independent of reading',()=>{
   let s=dealer({...newGame(),cash:20});const fake=offer(s,'plate'),genuine=offer(s,'plate-old');
   assert.equal(fake.instance.authenticity,'fake');assert.equal(genuine.instance.authenticity,'genuine');assert.notEqual(fake.instance.provenance,genuine.instance.provenance);
-  s=confirmOffer(s,quoteOffer(s,fake.offerId,'bag')).state;s=confirmOffer(s,quoteOffer(s,genuine.offerId,'bag')).state;
+  s=confirmOffer(s,quoteOffer(s,fake.offerId,'bag')).state;s=confirmOffer(s,quoteOffer(s,genuine.offerId,'bag')).state;s=buyer(s);
   assert.equal(quoteSale(s,b(0)).price,2);assert.equal(quoteSale(s,b(1)).price,10);
   s=read(read(s,b(0)),b(1));assert.equal(quoteSale(s,b(0)).price,2);assert.equal(quoteSale(s,b(1)).price,10);
   s=confirmSale(s,quoteSale(s,b(1))).state;assert.equal(s.cash,18);assert.equal(at(s,b(1)),null);
@@ -72,7 +73,7 @@ test('scene and dropped object memory persist locally, terrain and hidden object
 test('failure does not block normal sale or merge; no inherited read flag, no hidden old memory',()=>{
   let s=read(read(newGame(),c(0)),c(1));const n=gameDrop(s,c(0),c(1)).state;
   assert.equal(at(n,c(1)).itemId,'A2');assert.equal(at(n,c(1)).memoryRead,false);
-  s=dealer(s);assert.equal(quoteSale(s,c(1)).price,4);s=confirmSale(s,quoteSale(s,c(1))).state;assert.equal(s.cash,14);
+  s=buyer(s);assert.equal(quoteSale(s,c(1)).price,4);s=confirmSale(s,quoteSale(s,c(1))).state;assert.equal(s.cash,14);
 });
 test('new visit produces different offer identities; prior read state remains only with purchased individual',()=>{
   let s=dealer(newGame());const o=offer(s,'plate');s=readOffer(s,o.offerId).state;

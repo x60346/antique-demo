@@ -13,7 +13,7 @@ const visit=(s,id)=>{while(activeVisitor(s)&&activeVisitor(s).id!==id)s=nextVisi
 const buy=(s,id)=>confirmBuy(s,quoteBuy(s,'bag',id)).state;
 test('all 15 series items, 3 cross recipes, 8 basic junk and 6 independent goods have acquisition and sale paths',()=>{
   const series=Object.values(items).filter(i=>['A','B','C','D','F','R'].includes(i.series));
-  assert.equal(series.length,15);assert.equal(recipes.filter(r=>r.type==='cross').length,3);assert.equal(Object.keys(visitors).length+1,8);
+  assert.equal(series.length,15);assert.equal(recipes.filter(r=>r.type==='cross').length,3);assert.equal(Object.keys(visitors).length+1,12);
   const reachable=new Set(Object.keys(toolShop.prices));
   for(const m of Object.values(maps)){Object.values(m.initial).forEach(i=>reachable.add(typeof i==='string'?i:i.itemId));m.objects.forEach(o=>o.drops.forEach(i=>reachable.add(i)));}
   Object.values(visitors).forEach(v=>v.stock.flat().forEach(o=>{reachable.add(o.itemId);o.contents?.forEach(i=>reachable.add(i));}));
@@ -27,7 +27,7 @@ test('broker legal coin and booklet create ordinary X2; restricted and stolen in
   assert.equal(flowLabel(at(s,b(0))),'普通');
   s.boards.bag.slots[1]=makeInstance('D2','book',{source:'warehouse'});assert.match(currentHint(s),/錢幣/);
   s=gameDrop(s,b(0),b(1)).state;assert.equal(at(s,b(1)).itemId,'X2');assert.equal(flowLabel(at(s,b(1))),'普通');assert.deepEqual(at(s,b(1)).sourceHistory,['broker','warehouse']);
-  const q=quoteSale(s,b(1));assert.equal(q.price,29);s=confirmSale(s,q).state;
+  s=visit(s,'port-buyer');const q=quoteSale(s,b(1));assert.equal(q.price,29);s=confirmSale(s,q).state;
   s.boards.bag.slots[0]=makeInstance('F1','limited',{restrictions:['marseille'],source:'broker'});
   s.boards.bag.slots[1]=makeInstance('F1','stolen',{stolen:true,source:'warehouse'});
   s=gameDrop(s,b(0),b(1)).state;assert.equal(at(s,b(1)).itemId,'F2');assert.equal(flowLabel(at(s,b(1))),'贓物・受限');assert.equal(quoteSale(s,b(1)).kind,'invalid');
@@ -35,10 +35,10 @@ test('broker legal coin and booklet create ordinary X2; restricted and stolen in
   s.boards.bag.slots[2]=makeInstance('D2','book2',{source:'broker'});s=gameDrop(s,b(0),b(2)).state;assert.equal(flowLabel(at(s,b(2))),'贓物・受限');
 });
 test('new local events affect stock, human preferences and warehouse only on days 3–4',()=>{
-  let s=visit(newGame(),'artisan');const offers=visitOffers(s);assert.equal(offers.length,2);
-  s.boards.bag.slots[0]=offers[0].instance;s.boards.bag.slots[1]=offers[1].instance;
+  let s=visit(newGame(),'figure-seller');const offers=visitOffers(s);assert.equal(offers.length,2);
+  s.boards.bag.slots[0]=offers[0].instance;s.boards.bag.slots[1]=offers[1].instance;s=visit(day(s),'artisan');
   assert.equal(quoteSale(s,b(0)).price,7);assert.equal(quoteSale(s,b(1)).price,5);
-  s=day(day(s));assert.ok(journal(s).some(n=>n.id==='craft-fair'));
+  s=day(s);assert.ok(journal(s).some(n=>n.id==='craft-fair'));
   let dealer=visit(s,'secondhand');assert.ok(visitOffers(dealer).some(o=>o.id==='estate-coin-set'));
   s=visit(s,'artisan');assert.equal(quoteSale(s,b(0)).price,10);
   let map=enterLocation(s,'warehouse').state;assert.equal(at(map,e(38)).itemId,'D2');assert.equal(at(map,e(39)).itemId,'figureMold');

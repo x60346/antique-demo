@@ -263,3 +263,31 @@ body.reading .guide{background:#403854;border-color:#9184ad}.reading .world-bar{
  #trade .shop-heading{position:sticky;top:-10px;background:#1b3136;z-index:5;padding:4px 0}
  .reading #trade .shop-heading{background:#302d48}
 }
+
+/* Stage 8 feedback: square cells at every viewport; terrain is part of the map,
+   not inventory cards. The board fits within its available space. */
+.game-layout .grid{grid-auto-rows:auto;grid-template-rows:none;align-content:start;width:100%}
+.game-layout .board .grid .slot{aspect-ratio:1;height:auto;min-height:0;width:100%;padding:2px;align-self:start}
+.game-layout .board .grid .slot.empty::before{display:none}
+.game-layout .board[data-board="explore"] .grid{container-type:inline-size}
+.game-layout .board[data-board="explore"] .grid .slot .icon{font-size:clamp(15px,5cqw,32px)}
+.game-layout .board[data-board="explore"] .grid .slot .name{font-size:clamp(8px,1.65cqw,13px)}
+.game-layout .board[data-board="explore"] .grid .slot.terrain{border:0;border-radius:0;cursor:default;outline:none;box-shadow:none;touch-action:pan-y}
+.terrain .icon{opacity:.68;filter:none}
+.terrain.water{background:repeating-linear-gradient(165deg,#3d727d 0 8px,#497f87 8px 12px)}
+.terrain.rock{background:#777d73}.terrain.wall{background:#655b4f}.terrain.dark{background:#253035}
+.game-layout .board[data-board="explore"] .slot.scenery.object{border:2px solid #d7c4a7;background:#72563e;border-radius:5px;cursor:help}
+.game-layout .board[data-board="explore"] .slot.scenery.object .icon{font-size:clamp(19px,6cqw,42px)}
+.game-layout .board[data-board="explore"] .slot.scenery.entrance{background:#375b48;cursor:help}
+.counter-title{font-size:19px;color:var(--sand)}
+.visitor-name #buyer-role{font-size:16px;padding:5px 9px;background:#e9cc9a;color:#20383c;font-weight:700}
+.visitor-grid .offer-section,.visitor-grid .sale-section,.visitor-grid .chat-section{grid-row:auto}
+.visitor-grid .offer-section{border-top:0;padding-top:0}
+.visitor-grid .chat-section{order:3}
+@media(min-width:1050px) and (min-height:640px){
+  .game-layout .board{container-type:size}
+  .game-layout .board .grid{flex:none;margin:auto;width:min(100%,calc((100cqh - 32px - (var(--rows) - 1)*5px)*var(--cols)/var(--rows) + (var(--cols) - 1)*5px));grid-template-rows:none}
+  .game-layout .board[data-board="explore"] .grid{width:min(100%,calc((100cqh - 44px - (var(--rows) - 1)*4px)*var(--cols)/var(--rows) + (var(--cols) - 1)*4px + 10px))}
+}
+
+.game-layout .board[data-board="explore"] .grid .slot.terrain .icon{font-size:clamp(15px,5cqw,34px)}
