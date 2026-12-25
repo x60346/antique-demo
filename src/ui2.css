@@ -347,3 +347,17 @@ body:not(.shop-scene) .menu-shortcuts{display:none}
 .reading .game-layout .board[data-board="bag"] .grid .slot.empty,.reading .game-layout .board[data-board="cabin"] .grid .slot.empty{background:#4b4566;border-color:#8b80a4}
 .offer-illustration .offer-level{position:absolute;display:grid;place-items:center;right:9px;bottom:9px;padding:2px 5px;background:#486968;color:#fff9eb;border-radius:5px;border:1px solid #fff8df}
 #offer-details .observation,#offer-details .memory-record p{font-size:16px;line-height:1.65}
+
+/* UI-2 review: readable memory, dismissible inspection card, centered bag grid. */
+.memory-record,#item-popover .memory-record,#offer-details .memory-record,#tool-item .memory-record{background:#eee7f5;color:#3b3153;border-left:3px solid #9884bc;border-radius:7px;padding:10px 12px}
+.memory-record strong,#item-popover .memory-record strong,#offer-details .memory-record strong,#tool-item .memory-record strong{color:#50416e;font-size:14px;font-weight:800}
+.memory-record p,#item-popover .memory-record p,#offer-details .memory-record p,#tool-item .memory-record p{color:#312540;font-size:15px;line-height:1.6;margin:5px 0 0}
+#read-panel #read-text{color:#fff5ff;font-size:17px;line-height:1.65}
+#read-panel #read-note{color:#e2d9f0}
+.inspect-area #item-popover.pinned{pointer-events:auto;overflow:auto;overscroll-behavior:contain;background:#fff8e9;max-width:calc(100vw - 16px);padding:13px 14px}
+#item-popover .item-detail{gap:9px}
+#item-popover .item-detail>div{flex:1;min-width:0}
+#item-popover .item-detail h4{padding-right:20px}
+#detail-close{position:absolute;right:7px;top:6px;width:26px;height:26px;min-height:0;padding:0;border:0;background:#e9dfcb;color:#415c55;box-shadow:none;border-radius:50%;font-size:20px;line-height:1;display:grid;place-items:center}
+#detail-close:hover{background:#d9ceb8}
+.shop-scene .game-layout .board[data-board="bag"] .grid,.game-layout.exploration-layout .board[data-board="bag"] .grid{margin:auto;align-content:center;justify-content:center}

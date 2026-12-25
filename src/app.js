@@ -4,7 +4,7 @@ import {toolShop,maps} from './game-data.js';
 import {newGame,visibleBoards,sceneCell,gameDrop,inspectGameDrop,enterBay,enterLocation,currentMap,nextMapId,canAdvance,advanceMap,setPacking,returnShip,cashPrice,quoteBuy,confirmBuy,quoteSale,confirmSale,bagHasKnife,toolOfferInstance} from './game.js';
 
 import {commission} from './shop-data.js';
-import {activeVisitor,visitOffers,sourceName,nextVisitor,closeShop,openShop,quoteOffer,confirmOffer,acceptCommission,quoteCommission,confirmCommission,quoteUnpack,confirmUnpack} from './shop.js';
+import {activeVisitor,visitOffers,nextVisitor,closeShop,openShop,quoteOffer,confirmOffer,acceptCommission,quoteCommission,confirmCommission,quoteUnpack,confirmUnpack} from './shop.js';
 
 import {readInventory,readOffer,readToolOffer,readScene,readVisibleMemories,memoryText} from './memory.js';
 import {journal,flowLabel,isRisky,dayVisitors,currentHint,pendingNewsCount} from './world.js';
@@ -33,8 +33,7 @@ function flowTag(inst){
 }
 function memoryDetails(inst){
   const fragment=memoryText(inst);
-  return (inst.observation?'<p class="observation"><b>實物觀察：</b>'+esc(inst.observation)+'</p>':'')+
-    (fragment?'<div class="memory-record"><strong>已讀取的記憶</strong><p>'+esc(fragment)+'</p><p class="assessment"><b>比對線索：</b>'+esc(inst.assessment??'仍需其他證據。')+'</p></div>':'');
+  return fragment?'<div class="memory-record"><strong>已讀取的記憶</strong><p>'+esc(fragment)+'</p></div>':'';
 }
 function memoryDisplay(name,inst){
   $('read-title').textContent=name;
@@ -255,7 +254,7 @@ function renderBoards(){
 function renderDetail(){
   if(reading)return;
   renderDropPreview(pointer?.dragging?pointer.from:null,targetRef);
-  const ref=pointer?.dragging?null:(hover&&(at(state,hover)||sceneCell(state,hover))?hover:detailPinned);
+  const ref=pointer?.dragging?null:detailPinned;
   const inst=at(state,ref);
   const cell=sceneCell(state,ref);
   const sale=selected?quoteSale(state,selected):null;
@@ -274,23 +273,33 @@ function renderDetail(){
     $('detail').className='details';
     $('detail').innerHTML=`<div class="item-detail"><span class="detail-icon" aria-hidden="true">${cell.icon}</span><div><h4>${cell.name}</h4><div class="tags"><span class="tag">${cell.kind==='terrain'?'地形 · 不可拾取':cell.kind==='entrance'?'入口 · 單向接續':'場景物件 · 不可拾取'}</span></div><p>${cell.kind==='terrain'?(cell.description??'此處不能放置物品。'):cell.kind==='entrance'?cell.description:cell.spent?(cell.spentDescription??'本趟已完成互動，重新造訪才會恢復。'):cell.description}</p>${cell.id&&state.mapObjects?.[cell.id]?.memoryRead?'<div class="memory-record"><strong>已讀取的記憶</strong><p>'+esc(sceneMemories[cell.id])+'</p></div>':''}</div></div>`;positionDetail(ref);return;
   }
-  if(!inst){$('detail').textContent='將滑鼠移到物品上，或點選物品查看說明。';return;}
+  if(!inst){$('detail').textContent='點選物品查看說明。';return;}
   const p=items[inst.itemId];
-  $('detail').innerHTML=`<div class="item-detail"><span class="detail-icon" aria-hidden="true">${p.icon}</span><div><h4 class="detail-item-title">${esc(itemName(inst))}${p.level?'<span class="detail-level" aria-label="等級 '+p.level+'">'+p.level+'</span>':''}</h4><p>${p.description.replace(/，不參與普通合成。/g,'。')}</p><p>取得來源：${sourceName(inst.source)}</p>${inst.sourceHistory?.length?'<p>組件取得來源：'+inst.sourceHistory.map(sourceName).join('、')+'</p>':''}<p>流通狀態：${flowTag(inst)}</p>${memoryDetails(inst)}</div></div>`;
+  $('detail').innerHTML=`<div class="item-detail"><span class="detail-icon" aria-hidden="true">${p.icon}</span><div><h4 class="detail-item-title">${esc(itemName(inst))}${p.level?'<span class="detail-level" aria-label="等級 '+p.level+'">'+p.level+'</span>':''}</h4><p>${p.description.replace(/，不參與普通合成。/g,'。')}</p>${isRisky(inst)?'<p>'+flowTag(inst)+'</p>':''}${memoryDetails(inst)}</div></div>`;
   positionDetail(ref);
 }
 function positionDetail(ref){
   const el=slotEl(ref),popup=$('item-popover');if(!el||popup.hidden)return;
-  const r=el.getBoundingClientRect(),w=popup.offsetWidth,h=popup.offsetHeight;
-  const left=Math.max(8,Math.min(innerWidth-w-8,r.left+(r.width-w)/2));
-  const top=r.top-h-9>=8?r.top-h-9:Math.min(innerHeight-h-8,r.bottom+9);
-  popup.style.left=left+'px';popup.style.top=Math.max(8,top)+'px';
+  const r=el.getBoundingClientRect(),board=el.closest('.board').getBoundingClientRect();
+  // Keep the card in the lower board area instead of covering the dialogue.
+  const minY=Math.max(8,board.top+8),maxY=Math.min(innerHeight-8,board.bottom-8);
+  popup.style.maxHeight=Math.max(100,maxY-minY)+'px';
+  const w=popup.offsetWidth,h=popup.offsetHeight;
+  const right=r.right+10,left=r.left-w-10;
+  const x=right+w<=innerWidth-8?right:left>=8?left:Math.max(8,Math.min(innerWidth-w-8,r.left));
+  const y=Math.max(minY,Math.min(r.top+(r.height-h)/2,maxY-h));
+  popup.style.left=x+'px';popup.style.top=y+'px';
+}
+function closeDetail(){
+  detailPinned=null;hover=null;
+  $('item-popover').hidden=true;
 }
 function select(ref){
   const cell=sceneCell(state,ref),inst=at(state,ref);
+  const wasOpen=same(detailPinned,ref);
   selected=inst||cell&&cell.kind!=='terrain'?ref:null;
-  hover=selected;detailPinned=selected;renderBoards();slotEl(ref)?.focus({preventScroll:true});
-
+  detailPinned=wasOpen?null:selected;
+  renderBoards();slotEl(ref)?.focus({preventScroll:true});
 }
 function perform(from,to){
   const result=gameDrop(state,from,to);
@@ -311,11 +320,11 @@ function activate(ref){
 }
 const boardRoot=$('boards');
 boardRoot.addEventListener('pointerover',e=>{
-  if(pointer?.dragging||e.pointerType==='touch')return;
-  const r=coords(e.target); if(reading){if(!same(r,hover)){hover=r;inspectBoard(r);}return;} if(!same(r,hover)){hover=r;renderDetail();}
+  if(!reading||pointer?.dragging||e.pointerType==='touch')return;
+  const r=coords(e.target);if(!same(r,hover)){hover=r;inspectBoard(r);}
 });
-boardRoot.addEventListener('pointerleave',()=>{if(!pointer?.dragging){hover=null;if(!reading)renderDetail();}});
-boardRoot.addEventListener('focusin',e=>{if(!pointer?.dragging){hover=coords(e.target);if(reading)inspectBoard(hover);else renderDetail();}});
+boardRoot.addEventListener('pointerleave',()=>{hover=null;});
+boardRoot.addEventListener('focusin',e=>{if(reading&&!pointer?.dragging){hover=coords(e.target);inspectBoard(hover);}});
 boardRoot.addEventListener('pointerdown',e=>{
   if(reading||!e.isPrimary||e.button!==0||pointer)return;
   ignoreClickUntil=0;
@@ -404,12 +413,14 @@ function endPointer(e,cancel=false){
 }
 window.addEventListener('pointerup',e=>endPointer(e));
 window.addEventListener('pointercancel',e=>endPointer(e,true));
-boardRoot.addEventListener('click',e=>{if(performance.now()<ignoreClickUntil&&e.detail!==0)return;activate(coords(e.target));});
+boardRoot.addEventListener('click',e=>{if(performance.now()<ignoreClickUntil&&e.detail!==0)return;const ref=coords(e.target);if(ref)activate(ref);else closeDetail();});
 document.addEventListener('pointerdown',e=>{
-  if(!e.target.closest('#boards, #item-popover')){detailPinned=null;hover=null;$('item-popover').hidden=true;}
+  if(!reading&&!e.target.closest('#item-popover')&&!e.target.closest('.slot'))closeDetail();
   if(!e.target.closest('.companion')){$('companion-message').hidden=true;$('hint').setAttribute('aria-expanded','false');}
 });
-window.addEventListener('resize',()=>{if(!$('item-popover').hidden)positionDetail(hover??detailPinned);});
+window.addEventListener('resize',()=>{if(!$('item-popover').hidden)positionDetail(detailPinned);});
+window.addEventListener('scroll',()=>{if(!$('item-popover').hidden)positionDetail(detailPinned);},{passive:true});
+$('detail-close').addEventListener('click',closeDetail);
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')){if(reading){setReading(false);return;}if(pointer?.dragging)endPointer({pointerId:pointer.id},true);selected=null;hover=null;detailPinned=null;renderBoards();}});
 function confirmAction(title,body,action){confirmation=action;$('confirm-title').textContent=title;$('confirm-text').textContent=body;$('confirm').showModal();}
 $('confirm').addEventListener('close',()=>{const fn=confirmation;confirmation=null;if($('confirm').returnValue==='ok')fn?.();else notify('已取消，貨款與物品皆未變更。');$('confirm').returnValue='';});
@@ -480,6 +491,7 @@ offerRoot.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const 
 $('read-toggle').addEventListener('click',()=>setReading(!reading));
 $('read-exit').addEventListener('click',()=>setReading(false));
 offerRoot.addEventListener('click',e=>{const card=e.target.closest('[data-offer-card]');if(card)openOffer(card.dataset.offerCard);});
+$('offer-dialog').addEventListener('click',e=>{if(e.target!==$('offer-dialog'))return;const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();});
 $('offer-buy').addEventListener('click',()=>{
   const quote=quoteOffer(state,inspectedOfferId,$('offer-destination').value);
   if(quote.kind!=='offer-quote'){$('offer-error').textContent=quote.message;$('offer-error').hidden=false;return;}
