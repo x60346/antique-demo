@@ -113,9 +113,10 @@ export function toolOfferInstance(state,itemId){
   const instanceId='tool:'+itemId+':'+(state.toolStock?.[itemId]??0);
   return makeInstance(itemId,instanceId,{source:toolShop.id,memoryRead:!!state.toolReads?.[instanceId]});
 }
-export function quoteBuy(state,boardId,itemId='knife'){
+export function quoteBuy(state,boardId,itemId='knife',targetIndex=null){
   if(!isShop(state)||!['cabin','bag'].includes(boardId))return invalid(state,'只能在開店時購買工具。');
-  const price=cashPrice(state,itemId),index=state.boards[boardId].slots.indexOf(null);
+  const price=cashPrice(state,itemId),slots=state.boards[boardId].slots,index=targetIndex??slots.indexOf(null);
+  if(targetIndex!==null&&(!Number.isInteger(index)||index<0||index>=slots.length||slots[index]!==null))return invalid(state,'請放入空格。');
   if(!Number.isFinite(price))return invalid(state,'工具店沒有販售此物品。');
   if(state.cash<price)return invalid(state,'貨款不足。');
   if(index<0)return invalid(state,'指定棋盤已滿，請整理貨物或改選另一個棋盤。');
@@ -123,7 +124,7 @@ export function quoteBuy(state,boardId,itemId='knife'){
 }
 export function confirmBuy(state,quote){
   if(quote?.kind!=='buy-quote')return invalid(state,'沒有待確認的購入報價。');
-  const fresh=quoteBuy(state,quote.boardId,quote.itemId);
+  const fresh=quoteBuy(state,quote.boardId,quote.itemId,quote.index);
   if(fresh.kind!=='buy-quote'||fresh.index!==quote.index||fresh.price!==quote.price||fresh.instanceId!==quote.instanceId||state.cash!==quote.expectedCash)return invalid(state,'貨款或庫存已改變，請重新報價。');
   const board=state.boards[quote.boardId],slots=[...board.slots];
   slots[quote.index]=toolOfferInstance(state,fresh.itemId);

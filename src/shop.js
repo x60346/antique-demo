@@ -39,18 +39,19 @@ export function openShop(state){
   if(!onShip(state)||state.open)return invalid(state,'目前無法再次營業。');
   return result(updateWorldDay({...state,day:state.day+1,open:true,visitorIndex:0,soldOffers:[],offerReads:{}}),'open','開始新一天的營業，退休漁民來訪。');
 }
-export function quoteOffer(state,offerId,boardId){
+export function quoteOffer(state,offerId,boardId,targetIndex=null){
   if(!activeVisitor(state)||!ownedBoard(boardId))return invalid(state,'目前沒有可交易的來客或庫存棋盤。');
   const offer=visitOffers(state).find(o=>o.offerId===offerId);
   if(!offer||offer.sold)return invalid(state,'這件商品已售出或客人已離開。');
   if(state.cash<offer.price)return invalid(state,'貨款不足，需要 '+offer.price+' 貨款。');
-  const index=state.boards[boardId].slots.indexOf(null);
+  const slots=state.boards[boardId].slots,index=targetIndex??slots.indexOf(null);
+  if(targetIndex!==null&&(!Number.isInteger(index)||index<0||index>=slots.length||slots[index]!==null))return invalid(state,'請放入空格。');
   if(index<0)return invalid(state,'指定棋盤已滿，請先整理或改選另一個棋盤。');
   return {kind:'offer-quote',offerId,boardId,index,itemId:offer.itemId,price:offer.price,expectedCash:state.cash};
 }
 export function confirmOffer(state,quote){
   if(quote?.kind!=='offer-quote')return invalid(state,'沒有待確認的來客商品報價。');
-  const fresh=quoteOffer(state,quote.offerId,quote.boardId);
+  const fresh=quoteOffer(state,quote.offerId,quote.boardId,quote.index);
   if(fresh.kind!=='offer-quote'||fresh.index!==quote.index||fresh.price!==quote.price||state.cash!==quote.expectedCash)return invalid(state,'商品、貨款或庫存已改變，請重新報價。');
   const o=visitOffers(state).find(o=>o.offerId===fresh.offerId),v=activeVisitor(state);
   const board=state.boards[fresh.boardId],slots=[...board.slots];

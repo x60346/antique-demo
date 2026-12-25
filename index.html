@@ -35,20 +35,20 @@
     </div>
     <div class="shop-heading"><div hidden></div><div hidden></div><div class="buttons"><button id="next-visitor" class="secondary" aria-label="下一位來客"><span class="bell-art" aria-hidden="true"><i></i><b></b></span><span id="next-visitor-label">下一位</span></button><button id="shop-day" class="secondary">結束營業</button></div></div>
     <div class="panel visitor-panel" id="visitor-panel"><div class="visitor-portrait" id="visitor-portrait" aria-hidden="true"></div>
-      <div class="visitor-content"><div class="visitor-top"><div class="trade-icon" id="visitor-icon" aria-hidden="true"></div><div><div class="visitor-name"><h3 id="buyer-name"></h3><span id="buyer-role" class="tag"></span><button class="secondary" id="chat-toggle" aria-expanded="false">聊聊</button></div><p id="buyer-dialogue" aria-live="polite"></p><div class="chat-inline"><div class="chat-controls" id="chat-controls" hidden><div id="chat-topics" aria-label="聊天主題"></div></div></div></div></div>
+      <div class="visitor-content"><div class="visitor-top"><div class="trade-icon" id="visitor-icon" aria-hidden="true"></div><div><div class="visitor-name"><h3 id="buyer-name"></h3><span id="buyer-role" class="tag"></span><button class="secondary" id="chat-toggle" aria-expanded="false">聊聊</button></div><p id="buyer-dialogue" aria-live="polite"></p><div class="chat-inline"><div class="chat-controls" id="chat-controls" hidden><div id="chat-topics" aria-label="聊天主題"></div><p id="chat-reply" aria-live="polite" hidden></p></div></div></div></div>
       <div class="visitor-grid">
         <div class="sale-section">
-          <p id="buyer-demand"></p><div id="demand-icons" aria-label="收購品項範例"></div>
-          <div class="sale-box" id="sale-drop" aria-label="待估價商品區，可拖入棋盤物品"><span id="sale-item-icon" aria-hidden="true">＋</span><span id="sale-preview">拖入或點選欲售物品</span><button id="sell" class="primary" disabled>販售選取物品</button></div>
+          
+          <div class="sale-box" id="sale-drop" aria-label="待估價商品區，可拖入棋盤物品"><span id="sale-item-icon" aria-hidden="true">＋</span><span id="sale-preview">拖入商品販售</span><button id="sell" class="primary" disabled>販售</button></div>
         </div>
         <div class="offer-section">
 
           <div id="offers" class="offers"></div>
-<div id="purchase-strip" class="offer-checkout" hidden><button id="offer-info" class="secondary" type="button" aria-label="查看商品資訊" title="商品資訊">ⓘ</button><fieldset class="purchase-destination"><legend class="sr-only">放入</legend><label><input type="radio" name="purchase-destination" value="bag" aria-label="背包" checked><span title="背包">🎒</span></label><label><input type="radio" name="purchase-destination" value="cabin" aria-label="船艙"><span title="船艙">📦</span></label></fieldset><button class="primary" id="offer-buy"><span id="offer-buy-label">購入</span> <span class="coin-icon" aria-hidden="true"></span><span id="offer-cost"></span></button></div><p id="offer-error" role="status" hidden></p>
+<div id="purchase-strip" class="offer-checkout" hidden><span id="purchase-name"></span><div class="purchase-buttons"><button class="primary purchase-dest" data-buy-board="cabin" aria-label="購入至船艙" title="購入至船艙">📦 <span class="coin-icon" aria-hidden="true"></span><span class="purchase-price"></span></button><button class="primary purchase-dest" data-buy-board="bag" aria-label="購入至背包" title="購入至背包">🎒 <span class="coin-icon" aria-hidden="true"></span><span class="purchase-price"></span></button></div></div><p id="offer-error" role="status" hidden></p>
         </div>
       </div></div>
     </div>
-    <div id="closed-shop" class="panel" hidden>今日營業已結束。可整理庫存、拜訪工具店、探索，或再次營業迎接新客人。</div>
+    <div id="closed-shop" class="panel" hidden>今日營業已結束。</div>
     <section class="panel commission-card" id="commission-panel" hidden>
       <div class="commission-request"><span class="commission-item" aria-hidden="true">⛵<b class="offer-level">1</b></span><div><h3>舊漁船模型</h3><p id="commission-description"></p><p id="commission-state" class="small" aria-live="polite"></p></div><strong class="commission-price"><span class="coin-icon" aria-hidden="true"></span>15</strong></div>
       <div class="buttons"><button id="accept-commission" class="primary">接受委託</button><button id="deliver-commission" class="primary">交付選取物品</button></div>
@@ -63,7 +63,6 @@
   </div>
 </main>
 <dialog id="map-dialog" class="world-dialog"><div class="museum map-dialog-body"><div class="dialog-title"><h2>馬賽港｜採集地點</h2><form method="dialog"><button class="secondary">關閉地圖</button></form></div><div id="destination-cards" class="destination-cards"></div></div></dialog>
-<dialog id="offer-dialog" class="world-dialog"><div class="offer-inspection museum"><div class="dialog-title"><h2 id="offer-title"></h2><form method="dialog"><button class="secondary icon-close" aria-label="關閉商品資訊" title="關閉">×</button></form></div><div class="offer-inspection-body"><div id="offer-illustration" class="offer-illustration"></div><div id="offer-details"></div></div></div></dialog>
 <dialog id="confirm"><form method="dialog"><h3 id="confirm-title"></h3><p id="confirm-text"></p><div class="buttons"><button value="cancel" class="secondary" autofocus>取消</button><button value="ok" class="primary">確認</button></div></form></dialog>
 <dialog id="news-dialog" class="world-dialog"><div class="paper"><div class="dialog-title"><div><small>馬賽地方版</small><h2>Daily Hesperos</h2><h3>晚星日報</h3></div><form method="dialog"><button class="secondary">關閉報紙</button></form></div><p id="port-news-values" class="small"></p><label>回查期數 <select id="news-issue"></select></label><div id="news-pending" aria-live="polite" hidden></div><div id="news-articles"></div></div></dialog>
 

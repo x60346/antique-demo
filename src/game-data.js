@@ -1,7 +1,7 @@
 // Stage 3: deterministic, provisional maps; the stage 2 economy remains intact.
 export const economy=Object.freeze({startingCash:10,currency:'貨款',knifePrice:6});
 export const toolShop=Object.freeze({id:'tool-shop',name:'常設工具店',owner:'工具店老闆',dialogue:'工具要趁手才好。基本工具隨時可以補充，不必等下一位客人。',product:'knife',prices:{knife:6,crowbar:5,axe:5,match:2,brush:3,R1:4}});
-export const buyer=Object.freeze({id:'retired-fisher',name:'退休漁民',dialogue:'有麻繩或舊漁具嗎？長一點的繩子最實用。',
+export const buyer=Object.freeze({id:'retired-fisher',name:'退休漁民',dialogue:'有麻繩、舊漁具或小船模型嗎？長一點的繩子最實用。',
   prices:{R1:4,R2:10,B1:5,B2:9,B3:14,netScrap:1,scrap:1,nail:1,float:1,glass:1,blueGlass:1,capBadge:3,shell:1,label:1,hook:3,X3:14,damagedFigure:1,memorialPainting:8,companyMedal:7,shuttle:5,bell:9,compass:8}});
 const water={name:'海水',icon:'🌊',type:'water'},rock={name:'礁石',icon:'🪨',type:'rock'},wall={name:'牆面',icon:'🧱',type:'wall'},shelf={name:'木貨架',icon:'🪵',type:'wall'},dark={name:'昏暗區域',icon:'',type:'dark',revealBy:'lamp'};
 const net={id:'abandoned-net',index:10,name:'廢棄漁網',icon:'🕸️',usedName:'已割開的漁網',usedIcon:'✂️',tool:'knife',drops:['R1','R1','netScrap','float'],preferredSlots:[11,17,18,25],description:'小刀可割開漁網，取得繩索。',result:'已割開漁網！兩件短麻繩、破網與破損浮標散落在地圖上。'};

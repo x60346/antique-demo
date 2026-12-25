@@ -101,3 +101,17 @@ test('legacy merchant offer keys stay stable for sold stock and recorded memorie
   assert.equal(offer(s,'hook').sold,true);assert.equal(offer(s,'rope').instance.memoryRead,true);
   s=visit(s,'figure-seller');assert.equal(offer(s,'figure').offerId,'1:3:figure');
 });
+
+// A dragged purchase must land in the intended empty slot, never overwrite a held item.
+test('direct purchase into chosen cell is atomic and rejects occupied cells',()=>{
+  let s=dealer(newGame()),o=offer(s,'plate');
+  const q=quoteOffer(s,o.offerId,'bag',8);assert.equal(q.index,8);
+  const bought=confirmOffer(s,q).state;assert.equal(at(bought,b(8)).itemId,'C1');assert.equal(at(bought,b(0)),null);assert.equal(bought.cash,4);
+  assert.equal(quoteOffer(s,o.offerId,'cabin',0).kind,'invalid');
+  assert.equal(quoteOffer(s,o.offerId,'bag',99).kind,'invalid');
+  const tool=quoteBuy(s,'bag','knife',9);assert.equal(tool.index,9);
+  const equipped=confirmBuy(s,tool).state;assert.equal(at(equipped,b(9)).itemId,'knife');assert.equal(at(equipped,b(0)),null);
+  assert.equal(quoteBuy(s,'cabin','knife',0).kind,'invalid');
+  const occupied={...s,boards:{...s.boards,bag:{...s.boards.bag,slots:s.boards.bag.slots.map((v,i)=>i===9?makeInstance('A1','blocked'):v)}}};
+  assert.equal(confirmBuy(occupied,tool).kind,'invalid');
+});
