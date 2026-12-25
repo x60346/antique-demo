@@ -2,6 +2,8 @@ import {items} from './data.js';
 import {createState,makeInstance,valid,at,same,inspectDrop,drop,discard,used} from './engine.js';
 import {economy,toolShop,maps,destinations} from './game-data.js';
 
+import {initialWorld,mapAdditions,packingRequest} from './world.js';
+
 export {quoteSale,confirmSale} from './shop.js';
 
 const invalid=(state,message)=>({kind:'invalid',state,message});
@@ -18,7 +20,7 @@ export const nextMapId=state=>currentMap(state)?.next??null;
 export const canAdvance=state=>!isShop(state)&&!state.packing&&!!currentMap(state)?.objects.some(obj=>obj.entrance&&mapUsed(state,obj.id));
 
 export function newGame(){
-  return {...createState('mvp'),scene:'shop',cash:economy.startingCash,visits:0,sales:0,packing:false,mapObjects:null,mapId:null,day:1,open:true,visitorIndex:0,soldOffers:[],offerReads:{},toolStock:{},toolReads:{},commissionStatus:'available'};
+  return {...createState('mvp'),...initialWorld(),scene:'shop',cash:economy.startingCash,visits:0,sales:0,packing:false,mapObjects:null,mapId:null,day:1,open:true,visitorIndex:0,soldOffers:[],offerReads:{},toolStock:{},toolReads:{},commissionStatus:'available'};
 }
 export function sceneCell(state,ref){
   if(ref?.boardId!=='explore'||!state.boards.explore)return null;
@@ -34,8 +36,15 @@ export function sceneCell(state,ref){
 function loadMap(state,mapId){
   const map=maps[mapId];let nextId=state.nextId;
   const slots=Array(map.cols*map.rows).fill(null);
-  for(const [idx,id] of Object.entries(map.initial??{}))slots[Number(idx)]=makeInstance(id,'i'+nextId++,{source:map.id});
-  return {...state,nextId,scene:'explore',mapId,packing:false,
+  const initial={...map.initial,...mapAdditions(state,mapId)};
+  // On the first and subsequent odd bay visits, a particular glass fragment replaces an ordinary one.
+  if(mapId==='bay'&&state.visits%2===1)initial[6]='blueGlass';
+  if(mapId==='warehouse'&&state.day>=2)initial[34]={itemId:'F1',stolen:true,observation:'幣袋附有一張已核對的失竊登記標籤。'};
+  for(const [idx,entry] of Object.entries(initial)){
+    const {itemId,...attrs}=typeof entry==='string'?{itemId:entry}:entry;
+    slots[Number(idx)]=makeInstance(itemId,'i'+nextId++,{source:map.id,...attrs});
+  }
+  return {...state,nextId,scene:'explore',mapId,packing:false,giftRequest:null,
     boards:{...state.boards,explore:{id:'explore',name:map.name,cols:map.cols,rows:map.rows,scene:'explore',persistence:'temporary',slots}},
     mapObjects:Object.fromEntries(map.objects.map(obj=>[obj.id,{used:false}]))};
 }
@@ -52,13 +61,13 @@ export function advanceMap(state){
 }
 export function setPacking(state,packing){
   if(isShop(state))return invalid(state,'請先前往探索地點。');
-  return result({...state,packing},'packing',packing?'打包中：整理棋盤，決定要帶回的物品。':'繼續探索。');
+  return result({...state,packing,giftRequest:packing?packingRequest(state):state.giftRequest},'packing',packing?'打包中：整理棋盤，決定要帶回的物品。':'繼續探索。');
 }
 export function returnShip(state){
   if(isShop(state)||!state.packing)return invalid(state,'請先進入打包階段。');
   const lost=used(state.boards.explore);
   const {explore,...boards}=state.boards;
-  return result({...state,scene:'shop',boards,mapObjects:null,mapId:null,packing:false},'return',lost?('已回船，留下 '+lost+' 件物品。背包內容與原船艙均已保留。'):'已回船。背包內容與原船艙均已保留。');
+  return result({...state,scene:'shop',boards,mapObjects:null,mapId:null,packing:false,giftRequest:null},'return',lost?('已回船，留下 '+lost+' 件物品。背包內容與原船艙均已保留。'):'已回船。背包內容與原船艙均已保留。');
 }
 function dropSlots(state,obj){
   const board=state.boards.explore;
@@ -84,12 +93,16 @@ export function inspectGameDrop(state,from,to){
 export function gameDrop(state,from,to){
   const check=inspectGameDrop(state,from,to);
   if(check.kind==='invalid')return {...check,state};
-  if(check.kind!=='interact')return drop(state,from,to);
+  if(check.kind!=='interact'){
+    const outcome=drop(state,from,to);
+    if(outcome.kind==='merge')outcome.state={...outcome.state,knownRecipes:[...new Set([...state.knownRecipes,outcome.output.itemId])]};
+    return outcome;
+  }
   const obj=check.object,board=state.boards.explore,slots=[...board.slots],positions=dropSlots(state,obj);
   let nextId=state.nextId;
   obj.drops.forEach((id,i)=>{slots[positions[i]]=makeInstance(id,'i'+nextId++,{source:state.mapId});});
   return result({...state,nextId,boards:{...state.boards,explore:{...board,slots}},
-    mapObjects:{...state.mapObjects,[obj.id]:{...state.mapObjects[obj.id],used:true}}},'interact',obj.result);
+    knownInteractions:[...new Set([...state.knownInteractions,obj.id])],mapObjects:{...state.mapObjects,[obj.id]:{...state.mapObjects[obj.id],used:true}}},'interact',obj.result);
 }
 export function gameDiscard(state,ref){
   if(!isVisible(state,ref))return invalid(state,'目前無法取用此棋盤。');

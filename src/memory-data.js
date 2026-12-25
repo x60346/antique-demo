@@ -15,7 +15,7 @@ const profiles={
   debris:{memoryText:'短暫的碰撞聲、海浪拍擊，影像一晃而過。',observation:'表面有零碎磨損，難以追溯。'},
   collection:{memoryText:'數件物品依序放上桌面，手掌仔細調整它們的位置。',observation:'整理痕跡可見，個別來歷仍待查證。'},
 };
-const defaults={A1:'figure',B1:'boat',C1:'collection',D1:'card',F1:'coin',hook:'hook',parcel:'parcel',R1:'rope',R2:'rope',knife:'tool',crowbar:'tool',axe:'tool',match:'tool',brush:'tool',X3:'tool',shuttle:'tool',scrap:'debris',nail:'debris',float:'debris',glass:'debris',shell:'debris',label:'debris',netScrap:'debris'};
+const defaults={A1:'figure',B1:'boat',C1:'collection',D1:'card',F1:'coin',hook:'hook',parcel:'parcel',R1:'rope',R2:'rope',knife:'tool',crowbar:'tool',axe:'tool',match:'tool',brush:'tool',X3:'tool',shuttle:'tool',scrap:'debris',nail:'debris',float:'debris',glass:'debris',blueGlass:'debris',capBadge:'collection',shell:'debris',label:'debris',netScrap:'debris'};
 export const failedMessage='看不見這件物品的記憶。';
 export function memoryProfile(itemId,instanceId,overrides={}){
   const key=overrides.profile??(itemId==='A1'&&instanceId==='i2'?'figureSilent':itemId==='C1'&&['warehouse','storage'].includes(overrides.source)?'plateOld':defaults[itemId]??'collection');

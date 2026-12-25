@@ -31,6 +31,8 @@ export const items = Object.freeze(Object.fromEntries([
   ['label','破損貨運標籤',null,null,'🏷️','舊貨物留下的破損標籤。',false,true],
   ['netScrap','破網',null,null,'🕸️','割開漁網後留下的破損網片，不參與普通合成。',false,true],
   ['F1','古馬賽錢幣','F',1,'🪙','帶有古馬賽圖像的舊錢幣，取得來源需另行查證。'],
+  ['blueGlass','藍色海玻璃',null,null,'🔹','深藍色的圓潤海玻璃，映著海面光澤。',false,true],
+  ['capBadge','小帽徽',null,null,'⚓','小小的船員制服帽徽，金屬邊緣略有磨損。'],
   ['parcel','未拆貨包',null,null,'📦','商人整包出售的貨物。購入後可在船上整理時拆包，內容在拆包前不公開。'],
   ['nail','生鏽鐵釘',null,null,'🔩','鏽蝕的舊鐵釘，不參與普通合成。',false,true],
 ].map(([id,name,series,level,icon,description,tool=false,junk=false])=>[id,{id,name,series,level,icon,description,tool,junk,generic:!junk&&!!series,price:null}])));

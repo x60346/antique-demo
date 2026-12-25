@@ -72,3 +72,46 @@ body.reading{--sand:#e0d2ff;--muted:#bbb7d7;--border:#655d85;--green:#c9ccff;--r
 .slot.memory-seen::after{content:'◈';position:absolute;bottom:3px;left:5px;color:#ddcafa;font-size:12px;pointer-events:none}
 @media(max-width:760px){.read-panel{top:3px;padding:10px;min-height:100px}.read-panel h3{font-size:17px}.read-panel #read-text{font-size:15px}.read-panel .read-note{font-size:12px}.read-panel #read-exit{font-size:12px;min-height:34px;padding:6px 8px}.read-toggle{flex:1}.reading .slot .icon{filter:none}}
 .tool-item{padding:7px 10px;border:1px solid var(--border);border-radius:6px;margin:5px 0 9px;background:#263d41;font-size:14px}.tool-item p{margin:3px 0}.reading .tool-item{background:#4c486b;cursor:help}.tool-item:focus-visible{outline:2px solid var(--sand)}
+
+/* Stage 6: world information and optional companion interactions. */
+.world-bar{display:flex;align-items:center;justify-content:space-between;gap:.8rem;margin:0 0 .85rem;padding:.8rem 1rem;flex-wrap:wrap}
+.port-status{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}
+.port-status span{font-size:.9rem;color:var(--text,#26383b)}
+.port-status small{color:#687b78}
+.companion{display:flex;align-items:center;gap:.8rem;margin:.8rem 0;padding:.7rem .9rem;border-left:4px solid #b2995a}
+.companion-icon{font-size:2rem;flex-shrink:0}
+.companion p{margin:.15rem 0;line-height:1.45}
+.companion button{margin-left:auto;flex-shrink:0}
+.flow-tag{display:inline-block;background:#e1e9e0;color:#335749;font-size:.78rem;padding:.12rem .4rem;border-radius:4px;margin:0 .25rem;line-height:1.4}
+.flow-tag.risk{background:#f5dfcf;color:#8b3026;font-weight:700}
+.slot.risk-slot{border-color:#b75c3f}
+.risk-dot{position:absolute;top:.2rem;right:.25rem;background:#aa402a;color:white;border-radius:50%;width:1.1rem;height:1.1rem;display:grid;place-items:center;font-size:.78rem;font-weight:800;z-index:1}
+.risk-slot .terminal{top:1.4rem}
+.world-dialog{width:min(740px,calc(100vw - 28px));max-height:88vh;overflow:auto;padding:0;border:1px solid #a89977;border-radius:10px;background:#f7efd9;color:#25363a}
+.world-dialog::backdrop{background:#102324aa}
+.paper,.museum{padding:1.2rem}
+.dialog-title{display:flex;justify-content:space-between;align-items:flex-start;gap:.7rem;border-bottom:3px double #8b7657;margin-bottom:1rem;padding-bottom:.7rem}
+.dialog-title h2{font-family:Georgia,serif;font-size:clamp(1.5rem,5vw,2.5rem);margin:.1rem 0;color:#303d3a}
+.dialog-title h3,.dialog-title small{margin:0;color:#7a694f}
+.paper label{font-size:.9rem;display:flex;gap:.6rem;align-items:center}
+.news-article{border-bottom:1px solid #c5b89a;padding:1rem 0;line-height:1.65}
+.news-article h3{font-size:1.15rem;margin:.3rem 0}
+.news-article small{color:#70634a}
+.news-effect{padding:.6rem .75rem;background:#e7ddc2;border-left:3px solid #8f794c;font-size:.9rem}
+.museum section{margin-bottom:1.3rem}
+.display-grid{display:flex;flex-wrap:wrap;gap:.65rem}
+.display-object{display:flex;align-items:center;gap:.6rem;background:#e7ddc2;border:1px solid #c5b89a;padding:.7rem;border-radius:6px}
+.display-object span{font-size:2rem}
+.display-object summary{cursor:pointer}
+@media(max-width:520px){.companion{flex-wrap:wrap}.companion button{margin-left:0}.port-status{gap:.3rem}.world-bar .buttons{width:100%}.world-bar .buttons button{flex:1}.paper,.museum{padding:.8rem}}
+/* Preserve contrast against the game's dark panels and the paper's light surface. */
+.port-status span{color:#e9e2d0}
+.port-status small{color:#aabdb9}
+.world-dialog h3,.world-dialog h4,.world-dialog p,.world-dialog label,.world-dialog .muted{color:#3a3a30}
+.world-dialog .news-article h3{color:#45351f}
+.world-dialog .news-effect{color:#514126}
+.world-dialog .secondary{color:#f6eedb;background:#304749;border-color:#526768}
+.world-dialog select{background:#fff8e8;color:#302d25;border:1px solid #ab9b7b;padding:.38rem .65rem;border-radius:4px}
+.world-dialog .display-object{color:#45351f}
+.jar-display{font-size:2.1rem;line-height:1.5}
+.offer .flow-tag{display:inline-block;width:max-content;margin:.1rem 0}
