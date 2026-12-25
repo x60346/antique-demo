@@ -396,3 +396,39 @@ body:not(.shop-scene) .menu-shortcuts{display:none}
  .purchase-destination label span{padding:7px 9px;min-width:52px}
  .purchase-destination input:checked+span{padding:6px 8px}
 }
+
+/* UI-2: one-step sales, inline checkout and persistent dialogue topics. */
+.shop-scene #trade .visitor-content .visitor-top{box-sizing:border-box;min-width:0;overflow-wrap:anywhere}
+.shop-scene #trade .visitor-content .visitor-top>div:last-child{min-width:0;width:100%}
+.shop-scene #trade .visitor-content .visitor-top p{line-height:1.35;max-width:100%}
+#chat-topics{display:flex;flex-wrap:wrap;gap:4px;width:100%}
+#chat-topics button{font-size:12px;min-height:25px;padding:3px 7px;line-height:1.2;border-radius:7px;box-shadow:none}
+#chat-topics button[aria-pressed="true"]{background:#d4e3d4;border-color:#729b87;color:#36574c}
+#chat-controls[hidden],#purchase-strip[hidden],#offer-error[hidden],#commission-panel[hidden]{display:none!important}
+#demand-icons{display:flex;flex-wrap:wrap;gap:6px;margin:3px 0 6px}
+#demand-icons span{display:grid;place-items:center;font-size:22px;line-height:1.1;min-width:27px;padding:2px;background:#f6edda;border-radius:5px}
+#buyer-demand{font-size:12px;line-height:1.25;margin:0}
+.shop-scene #trade .offer.purchase-selected{background:#e1eedb;outline:2px solid #719785;outline-offset:-2px;transform:none}
+#purchase-strip{margin-top:6px;border:1px solid #b39a76;border-radius:10px;padding:5px 7px;background:#fff5e4;display:flex;flex-wrap:wrap;gap:5px;justify-content:space-between;align-items:center}
+#purchase-strip .purchase-destination{gap:4px}
+#purchase-strip .purchase-destination label span{display:grid;place-items:center;min-width:36px;padding:4px 8px;font-size:20px;line-height:1.15}
+#purchase-strip .purchase-destination input:checked+span{padding:3px 7px}
+#purchase-strip #offer-info{font-size:21px;min-height:32px;min-width:32px;padding:1px 6px}
+#purchase-strip #offer-buy{min-width:0;font-size:14px;min-height:34px;padding:5px 10px;gap:4px}
+#offer-error{background:#fff1df;border-radius:5px;padding:4px 6px;font-size:12px;margin:4px 0 0}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.shop-scene #trade .commission-card{border:0;background:transparent;padding:0;box-shadow:none}
+.commission-request{display:flex;align-items:center;gap:8px}
+.commission-request>div{min-width:0;flex:1}
+.commission-item{font-size:38px;position:relative;line-height:1.1;padding:3px}
+.commission-item .offer-level{font-size:12px}
+.commission-price{display:flex;align-items:center;gap:4px;color:#775428;white-space:nowrap}
+.commission-price .coin-icon{width:13px;height:13px}
+.shop-scene #trade .commission-card .buttons{margin-top:5px;justify-content:flex-end}
+@media(min-width:1050px) and (max-height:800px){
+ .shop-scene #trade .visitor-content{bottom:13%;gap:5px}
+ .shop-scene #trade .visitor-content .visitor-top p{font-size:12px;line-height:1.3}
+ #chat-topics button{font-size:11px;min-height:22px;padding:2px 5px}
+ #demand-icons span{font-size:18px;min-width:23px;padding:1px}
+ #demand-icons{margin:2px 0 3px}
+}

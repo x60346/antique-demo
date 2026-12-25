@@ -14,7 +14,7 @@ import {storeSave,loadSave,clearSave} from './save.js';
 
 const $=id=>document.getElementById(id);
 let state=newGame(), selected=null, hover=null, pointer=null, targetRef=null, confirmation=null, toolsOpen=false, chatKey=null, reading=false, lastRead=null, guideHidden=false;
-let newsSeenDay=0, detailPinned=null, feedbackTimer=0, chatReply='', inspectedOfferId=null, purchaseKind='offer';
+let newsSeenDay=0, detailPinned=null, feedbackTimer=0, chatReply='', chatTopic='', inspectedOfferId=null, purchaseKind='offer';
 let startupMessage='';
 try{const saved=loadSave(localStorage);state=saved.state;toolsOpen=saved.ui.toolsOpen;guideHidden=saved.ui.guideHidden;startupMessage='已載入上次手動儲存的進度。';}catch(e){if(e.message!=='尚無本機存檔。')startupMessage='無法自動載入存檔：'+e.message;}
 const coords=el=>el?.closest('.slot')?{boardId:el.closest('.slot').dataset.boardId,index:Number(el.closest('.slot').dataset.index)}:null;
@@ -79,7 +79,7 @@ function setReading(value){
   // (sold stock, missing selection, etc.) are recomputed, not accidentally revived.
   if(!value){reading=false;lockReadingControls();}
   else {reading=true;lastRead=null;state=readVisibleMemories(state,{toolsOpen});}
-  selected=null;hover=null;detailPinned=null;$('item-popover').hidden=true;
+  selected=null;hover=null;detailPinned=null;inspectedOfferId=null;$('item-popover').hidden=true;
   document.body.classList.toggle('reading',reading);
   $('read-panel').hidden=!reading;$('read-toggle').setAttribute('aria-pressed',String(reading));
   $('read-toggle').setAttribute('aria-label',reading?'退出讀取模式':'讀取模式');$('read-toggle').title=reading?'退出讀取模式':'讀取模式';
@@ -128,6 +128,7 @@ function renderShop(){
     $('buyer-role').textContent=v.role;
 
     $('buyer-demand').textContent=v.demand;
+    $('demand-icons').innerHTML=(v.demandExamples||Object.keys(v.prices)).slice(0,6).map(id=>'<span title="'+esc(items[id].name)+'" aria-label="'+esc(items[id].name)+'">'+items[id].icon+'</span>').join('');
     $('offers').innerHTML=visitOffers(state).map(o=>{
       const item=items[o.itemId];
       return '<article class="offer '+(o.instance.memoryRead?'memory-seen ':'')+(o.sold?'sold':'')+'" data-offer-card="'+o.offerId+'" tabindex="'+(o.sold?'-1':'0')+'" role="button" aria-disabled="'+o.sold+'" aria-label="'+(o.sold?'已成交 ':'查看 ')+esc(item.name)+'，價格 '+o.price+'"><span class="offer-icon" aria-hidden="true">'+item.icon+(item.level?'<span class="offer-level">'+item.level+'</span>':'')+'</span><strong class="offer-name">'+esc(item.name)+'</strong><span class="offer-meta"><span class="coin-icon" aria-hidden="true"></span>'+o.price+'</span>'+(o.sold?'<span class="sold-stamp">已成交</span>':'')+'</article>';
@@ -135,8 +136,8 @@ function renderShop(){
     const key=state.day+':'+state.visitorIndex;
     if(chatKey!==key){
       chatKey=key;
-      $('chat-topic').innerHTML=Object.keys(v.chats).map(t=>'<option>'+t+'</option>').join('');
-      chatReply='';$('chat-controls').hidden=true;$('chat-toggle').setAttribute('aria-expanded','false');
+      $('chat-topics').innerHTML=Object.keys(v.chats).map(t=>'<button class="secondary" data-chat-topic="'+esc(t)+'" aria-pressed="false">'+esc(t)+'</button>').join('');
+      chatReply='';chatTopic='';$('chat-controls').hidden=true;$('chat-toggle').setAttribute('aria-expanded','false');
     }
     $('buyer-dialogue').textContent=chatReply||(v.inspection&&state.inspectionDone?'查緝身分已揭露。普通合法貨品仍可正常交易。':v.dialogue);
   }
@@ -144,11 +145,12 @@ function renderShop(){
   const commissionPanel=$('commission-panel');
   if(v&&commissionPanel.parentElement!==document.querySelector('.visitor-grid'))document.querySelector('.visitor-grid').append(commissionPanel);
   else if(!v&&commissionPanel.parentElement!==$('trade'))$('trade').append(commissionPanel);
-  $('commission-panel').hidden=toolsOpen||(!collector&&status==='available');
+  $('commission-panel').hidden=toolsOpen||!collector;
   $('commission-description').textContent=commission.description;
-  $('commission-state').textContent=status==='completed'?'已完成':status==='accepted'?(collector?'已接受｜選取符合條件物品後交付。':'已接受｜等收藏家再次來訪即可交付。'):'可接受｜無試作期限。';
+  $('commission-state').textContent=status==='completed'?'已完成':status==='accepted'?'已接受':'待接受';
   $('accept-commission').hidden=!collector||status!=='available';
   $('deliver-commission').hidden=!collector||status!=='accepted';
+  renderPurchase();
 }
 function renderContext(){
   const shop=state.scene==='shop',map=currentMap(state),next=nextMapId(state);
@@ -425,12 +427,12 @@ function confirmAction(title,body,action){confirmation=action;$('confirm-title')
 $('confirm').addEventListener('close',()=>{const fn=confirmation;confirmation=null;if($('confirm').returnValue==='ok')fn?.();else notify('已取消，貨款與物品皆未變更。');$('confirm').returnValue='';});
 function applyResult(result){
   if(result.kind==='invalid'){notify(result.message,'error');return;}
-  state=result.state;selected=null;hover=null;detailPinned=null;renderBoards();notify(result.message,result.kind==='inspection'?'error':'success');
+  state=result.state;selected=null;hover=null;detailPinned=null;inspectedOfferId=null;renderBoards();notify(result.message,result.kind==='inspection'?'error':'success');
 }
 $('sell').addEventListener('click',()=>{
   const quote=quoteSale(state,selected);
   if(quote.kind!=='sale-quote'){notify(quote.message,'error');return;}
-  confirmAction('販售 '+items[quote.itemId].name+'？',activeVisitor(state).name+'出價 '+quote.price+' 貨款。確認後才會移除商品並收款。'+(quote.risky?' 注意：此物品為'+quote.flow+'，若遭查緝，當筆商品可能被沒收且不會收到貨款。':''),()=>applyResult(confirmSale(state,quote)));
+  applyResult(confirmSale(state,quote));
 });
 $('scene-primary').addEventListener('click',()=>{
   if(state.scene==='shop'){toolsOpen=false;applyResult(enterBay(state));return;}
@@ -440,7 +442,7 @@ $('scene-primary').addEventListener('click',()=>{
   confirmAction('確認返回船上？',left?'地圖仍有 '+left+' 件物品，離開後不保留。只有背包物品會帶回船上。':'將背包物品帶回船上；本張探索地圖不保留。',()=>applyResult(returnShip(state)));
 });
 $('scene-secondary').addEventListener('click',()=>{toolsOpen=false;applyResult(state.scene==='shop'?enterLocation(state,'warehouse'):setPacking(state,false));});
-$('tool-toggle').addEventListener('click',()=>{toolsOpen=!toolsOpen;renderShop();renderDetail();});
+$('tool-toggle').addEventListener('click',()=>{toolsOpen=!toolsOpen;inspectedOfferId=null;renderShop();renderDetail();});
 for(const [proxy,target] of [['scene-tools','tool-toggle'],['scene-news','newspaper']]){
   $(proxy).addEventListener('click',()=>$(target).click());
 }
@@ -457,7 +459,7 @@ $('destination-cards').addEventListener('click',e=>{
 for(const [proxy,target] of [['menu-recipes','recipes-open'],['menu-collection','collection']]){
   $(proxy).addEventListener('click',()=>{$('menu-dialog').close();$(target).click();});
 }
-$('tool-close').addEventListener('click',()=>{toolsOpen=false;renderShop();});
+$('tool-close').addEventListener('click',()=>{toolsOpen=false;inspectedOfferId=null;renderShop();});
 $('next-visitor').addEventListener('click',()=>{
   toolsOpen=false;applyResult(nextVisitor(state));
 });
@@ -468,16 +470,28 @@ $('shop-day').addEventListener('click',()=>{
 const offerRoot=$('offers');
 offerRoot.addEventListener('pointerover',e=>{if(reading&&e.pointerType!=='touch'){const card=e.target.closest('[data-offer-card]');if(card)inspectOffer(card.dataset.offerCard);}});
 offerRoot.addEventListener('focusin',e=>{if(reading){const card=e.target.closest('[data-offer-card]');if(card)inspectOffer(card.dataset.offerCard);}});
+function renderPurchase(){
+  const strip=$('purchase-strip'),tool=purchaseKind==='tool';
+  const parent=toolsOpen?$('tools-panel'):document.querySelector('.offer-section');
+  if(strip.parentElement!==parent)parent.append(strip,$('offer-error'));
+  const offer=!tool&&visitOffers(state).find(o=>o.offerId===inspectedOfferId&&!o.sold);
+  const valid=!reading&&inspectedOfferId&&(tool?toolsOpen&&Object.hasOwn(toolShop.prices,inspectedOfferId):!toolsOpen&&offer);
+  strip.hidden=!valid;
+  for(const card of document.querySelectorAll('[data-offer-card],[data-tool-card]')){
+    const chosen=!!valid&&(tool?card.dataset.toolCard:card.dataset.offerCard)===inspectedOfferId;
+    card.classList.toggle('purchase-selected',chosen);card.setAttribute('aria-pressed',String(chosen));
+  }
+  if(valid){const price=tool?cashPrice(state,inspectedOfferId):offer.price;$('offer-cost').textContent=price;$('offer-buy-label').textContent=price?'購入':'領取';}
+  $('offer-error').hidden=true;
+}
 function showPurchase(id,p,instance,price,details='',kind='offer'){
   inspectedOfferId=id;purchaseKind=kind;
   $('offer-title').textContent=p.name;
   $('offer-illustration').innerHTML='<span aria-hidden="true">'+p.icon+'</span>'+(p.level?'<b class="offer-level">'+p.level+'</b>':'');
   $('offer-details').innerHTML='<p>'+esc(p.description)+'</p>'+details+(isRisky(instance)?flowTag(instance):'')+memoryDetails(instance);
-  $('offer-cost').textContent=price;
-  $('offer-buy-label').textContent=price?'購入':'領取';
-  $('offer-error').hidden=true;
-  $('offer-dialog').showModal();
+  renderPurchase();
 }
+$('offer-info').addEventListener('click',()=>{if(inspectedOfferId&&!reading)$('offer-dialog').showModal();});
 function openOffer(id){
   const o=visitOffers(state).find(x=>x.offerId===id&&!x.sold);
   if(!o||toolsOpen)return;
@@ -505,15 +519,15 @@ $('offer-buy').addEventListener('click',()=>{
   if(quote.kind!==(tool?'buy-quote':'offer-quote')){$('offer-error').textContent=quote.message;$('offer-error').hidden=false;return;}
   const result=tool?confirmBuy(state,quote):confirmOffer(state,quote);
   if(result.kind==='invalid'){$('offer-error').textContent=result.message;$('offer-error').hidden=false;return;}
-  $('offer-dialog').close();applyResult(result);
+  applyResult(result);
 });
 $('chat-toggle').addEventListener('click',()=>{const controls=$('chat-controls');controls.hidden=!controls.hidden;$('chat-toggle').setAttribute('aria-expanded',String(!controls.hidden));});
-$('chat-ask').addEventListener('click',()=>{const v=activeVisitor(state);if(v){chatReply=v.chats[$('chat-topic').value]??'';$('buyer-dialogue').textContent=chatReply;$('chat-controls').hidden=true;$('chat-toggle').setAttribute('aria-expanded','false');}});
+$('chat-topics').addEventListener('click',e=>{const button=e.target.closest('[data-chat-topic]'),v=activeVisitor(state);if(!button||!v||reading)return;chatTopic=button.dataset.chatTopic;chatReply=v.chats[chatTopic]??'';$('buyer-dialogue').textContent=chatReply;for(const b of $('chat-topics').children)b.setAttribute('aria-pressed',String(b.dataset.chatTopic===chatTopic));});
 $('accept-commission').addEventListener('click',()=>applyResult(acceptCommission(state)));
 $('deliver-commission').addEventListener('click',()=>{
   const quote=quoteCommission(state,selected);
   if(quote.kind!=='commission-quote'){notify(quote.message,'error');return;}
-  confirmAction('交付指定船模？','交付後移除該件船模，獲得 '+quote.price+' 貨款。',()=>applyResult(confirmCommission(state,quote)));
+  applyResult(confirmCommission(state,quote));
 });
 $('unpack').addEventListener('click',()=>{
   const quote=quoteUnpack(state,selected);

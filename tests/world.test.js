@@ -38,7 +38,7 @@ test('second-day dealer sells a restricted but not stolen coin, collector refuse
 });
 test('inspection: ordinary transaction works, risky quote does not punish, confirmation forfeits one item only',()=>{
   let s=visitor(day(newGame()),'inspector');
-  assert.equal(dayVisitors(s).length,11);assert.notEqual(activeVisitor(s).name,'便衣稽查員');
+  assert.equal(dayVisitors(s).length,12);assert.notEqual(activeVisitor(s).name,'便衣稽查員');
   s.boards.bag.slots[0]=makeInstance('F1','restricted',{restrictions:['marseille']});
   s.boards.bag.slots[1]=makeInstance('C1','ordinary');
   const normal=confirmSale(s,quoteSale(s,b(1))).state;assert.equal(normal.cash,s.cash+9);assert.equal(normal.inspectionCount,0);
@@ -78,7 +78,7 @@ test('collection and outfit are separate from inventory and gifting risky items 
   s=confirmGift(s,quoteGift(s,b(1))).state;assert.equal(s.outfit,'水手帽');assert.equal(at(s,b(1)),null);assert.equal(Object.keys(s.boards).length,2);
 });
 test('commission creates separate travel souvenir and increments economic trial value',()=>{
-  let s=visitor(newGame(),'collector');s=acceptCommission(s).state;s.boards.bag.slots[0]=makeInstance('B1','boat',{source:'bay'});
+  let s=visitor(newGame(),'commissioner');s=acceptCommission(s).state;s.boards.bag.slots[0]=makeInstance('B1','boat',{source:'bay'});
   s=confirmCommission(s,quoteCommission(s,b(0))).state;assert.equal(s.shipCollection.length,1);assert.equal(s.port.economy,63);assert.equal(at(s,b(0)),null);
 });
 test('cross recipe hint is relevant and discovered recipe remains known',()=>{

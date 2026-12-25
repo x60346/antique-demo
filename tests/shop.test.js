@@ -16,7 +16,7 @@ test('finite ordered visitors, end day, reopen without losing owned goods or cas
   assert.equal(activeVisitor(s).id,'retired-fisher');assert.equal(s.day,1);
   s=dealer(s);assert.equal(activeVisitor(s).id,'secondhand');
   s=nextVisitor(s).state;assert.equal(activeVisitor(s).id,'collector');assert.deepEqual(visitOffers(s),[]);
-  s=nextVisitor(s).state;assert.equal(activeVisitor(s).id,'artisan');s=nextVisitor(s).state;assert.equal(activeVisitor(s).id,'broker');s=visit(s,'port-buyer');s=nextVisitor(s).state;assert.equal(s.open,false);assert.equal(activeVisitor(s),null);assert.equal(nextVisitor(s).state,s);
+  s=nextVisitor(s).state;assert.equal(activeVisitor(s).id,'artisan');s=nextVisitor(s).state;assert.equal(activeVisitor(s).id,'broker');s=visit(s,'commissioner');s=nextVisitor(s).state;assert.equal(s.open,false);assert.equal(activeVisitor(s),null);assert.equal(nextVisitor(s).state,s);
   s=openShop(s).state;assert.equal(s.day,2);assert.equal(activeVisitor(s).id,'retired-fisher');
   assert.notDeepEqual(visitOffers(visit(s,'fishing-supplier')).map(x=>x.itemId),stock);assert.equal(s.boards,boards);assert.equal(s.cash,10);
 });
@@ -46,13 +46,13 @@ test('stale sale quote cannot be reused at a different visitor even if price mat
   assert.equal(confirmSale(s,q).state,s);assert.equal(at(s,c(2)).itemId,'B1');
 });
 test('commission requires correct item, level, and map source; accepted across days and exploration',()=>{
-  let s=collector(newGame());s=acceptCommission(s).state;assert.equal(s.commissionStatus,'accepted');
+  let s=visit(newGame(),'commissioner');s=acceptCommission(s).state;assert.equal(s.commissionStatus,'accepted');
   assert.match(quoteCommission(s,c(2)).message,/來源不符/);assert.match(quoteCommission(s,c(0)).message,/需求不符/);
   s=confirmBuy(s,quoteBuy(s,'bag','knife')).state;s=enterLocation(s,'warehouse').state;
   s=gameDrop(s,e(33),b(1)).state;s=returnShip(setPacking(s,true).state).state;
   assert.match(quoteCommission(s,b(1)).message,/來源不符/);
   s=enterBay(s).state;s=gameDrop(s,b(0),e(10)).state;s=gameDrop(s,e(11),e(17)).state;s=gameDrop(s,e(17),e(13)).state;s=gameDrop(s,e(13),e(9)).state;s=gameDrop(s,e(12),b(2)).state;
-  s=returnShip(setPacking(s,true).state).state;s=collector(advance(s));
+  s=returnShip(setPacking(s,true).state).state;s=visit(advance(s),'commissioner');
   const q=quoteCommission(s,b(2));assert.equal(q.price,15);assert.equal(s.commissionStatus,'accepted');let cash=s.cash;
   s=confirmCommission(s,q).state;assert.equal(s.commissionStatus,'completed');assert.equal(at(s,b(2)),null);assert.equal(s.cash,cash+15);
   assert.equal(confirmCommission(s,q).state,s);assert.equal(acceptCommission(s).state,s);
@@ -73,7 +73,7 @@ test('unpack rejects insufficient space atomically; moving package to cabin allo
   assert.equal(at(s,c(3)).itemId,'A1');assert.equal(at(s,c(4)).itemId,'C1');assert.equal(at(s,c(5)).itemId,'D1');
 });
 test('shop closes without blocking basic tool store or exploration; reopening preserves pending commission',()=>{
-  let s=acceptCommission(collector(newGame())).state;s=closeShop(s).state;
+  let s=acceptCommission(visit(newGame(),'commissioner')).state;s=closeShop(s).state;
   assert.equal(quoteSale(s,c(2)).state,s);assert.equal(quoteOffer(s,'1:0:hook','bag').state,s);
   s=confirmBuy(s,quoteBuy(s,'bag','knife')).state;assert.equal(s.cash,4);assert.equal(at(s,b(0)).itemId,'knife');
   s=returnShip(setPacking(enterBay(s).state,true).state).state;assert.equal(s.open,false);s=openShop(s).state;
@@ -88,7 +88,8 @@ test('each visitor has exactly one permanent role, seller cannot buy and buyer c
   for(let day=0;day<5;day++){
     while(activeVisitor(s)){
       const v=activeVisitor(s);
-      if(v.role==='買家'){assert.equal(visitOffers(s).length,0);assert.equal(quoteOffer(s,'fake','bag').kind,'invalid');}
+      if(v.role==='買家'){assert.equal(acceptCommission(s).kind,'invalid');assert.equal(visitOffers(s).length,0);assert.equal(quoteOffer(s,'fake','bag').kind,'invalid');}
+      else if(v.role==='委託人'){assert.equal(visitOffers(s).length,0);assert.equal(quoteSale(s,c(0)).kind,'invalid');assert.equal(quoteOffer(s,'fake','bag').kind,'invalid');}
       else {assert.equal(v.role,'賣家');assert.ok(visitOffers(s).length);assert.equal(quoteSale(s,c(0)).kind,'invalid');}
       s=nextVisitor(s).state;
     }

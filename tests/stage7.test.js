@@ -13,7 +13,7 @@ const visit=(s,id)=>{while(activeVisitor(s)&&activeVisitor(s).id!==id)s=nextVisi
 const buy=(s,id)=>confirmBuy(s,quoteBuy(s,'bag',id)).state;
 test('all 15 series items, 3 cross recipes, 8 basic junk and 6 independent goods have acquisition and sale paths',()=>{
   const series=Object.values(items).filter(i=>['A','B','C','D','F','R'].includes(i.series));
-  assert.equal(series.length,15);assert.equal(recipes.filter(r=>r.type==='cross').length,3);assert.equal(Object.keys(visitors).length+1,12);
+  assert.equal(series.length,15);assert.equal(recipes.filter(r=>r.type==='cross').length,3);assert.equal(Object.keys(visitors).length+1,13);
   const reachable=new Set(Object.keys(toolShop.prices));
   for(const m of Object.values(maps)){Object.values(m.initial).forEach(i=>reachable.add(typeof i==='string'?i:i.itemId));m.objects.forEach(o=>o.drops.forEach(i=>reachable.add(i)));}
   Object.values(visitors).forEach(v=>v.stock.flat().forEach(o=>{reachable.add(o.itemId);o.contents?.forEach(i=>reachable.add(i));}));

@@ -60,7 +60,7 @@ export function confirmOffer(state,quote){
 export function quoteSale(state,ref){
   const v=activeVisitor(state);
   if(!v||!ownedBoard(ref?.boardId))return invalid(state,'營業期間才能向來客出售船艙或背包物品。');
-  if(v.role!=='買家')return invalid(state,'這位是賣家，只販售商品。');
+  if(v.role!=='買家')return invalid(state,'這位客人不收購商品。');
   const inst=at(state,ref);
   if(!inst)return invalid(state,'請先選取要販售的物品。');
   if(inst.locked)return invalid(state,'此物品不可出售。');
