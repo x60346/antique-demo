@@ -15,3 +15,18 @@ dialog{background:#213a40;color:#fff;border:1px solid #a98e60;border-radius:12px
 @media(max-width:760px){.header-right{gap:5px;flex-direction:column;align-items:flex-end}.cash-block{padding:3px 8px;gap:5px}.cash-block strong{font-size:18px}.cash-block span{font-size:11px}.trade-row{grid-template-columns:1fr;gap:8px}.trade-icon{width:43px;height:43px;font-size:24px}.trade-card{padding:10px}.trade-body p{font-size:12px}.boards.exploring{grid-template-columns:1fr}.board[data-board="explore"] .slot{aspect-ratio:1/1.15}.board[data-board="explore"] .slot .icon{font-size:clamp(18px,5vw,30px)}.board[data-board="explore"] .slot .name{font-size:clamp(9px,2.3vw,12px)}.scene-actions{width:100%}.scene-actions .primary{flex:1}.scene-actions .secondary{flex:1}}
 /* Keep action feedback visible before the larger board area. */
 .feedback{margin:0 0 12px}.lower{margin-top:16px}
+/* Stage 3 scene cells and compact map layout. */
+.boards.exploring{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.board[data-board="explore"] .slot .icon{font-size:clamp(20px,3vw,33px)}
+.board[data-board="explore"] .slot .name{font-size:clamp(10px,1.1vw,13px)}
+.board[data-board="explore"] .slot .level{left:4px;top:4px}
+.board[data-board="explore"] .scenery.object{background:#72563e;border:2px solid #c7a577;color:#fff1d0}
+.board[data-board="explore"] .scenery.object.spent{background:#695e4e;border:1px solid #9a937b}
+.board[data-board="explore"] .scenery.entrance{background:#375b48;border:2px solid #aed19e;color:#e7f4d7;cursor:pointer}
+.board[data-board="explore"] .scenery.wall{background:#5f5b51;border-color:#7c7463;color:#e2d7be}
+.board[data-board="explore"] .scenery.dark{background:#253035;border-color:#263c43;color:#b7bcb1}
+.board[data-theme="warehouse"] .grid,.board[data-theme="interior"] .grid{background:#746754}
+.board[data-theme="warehouse"] .empty,.board[data-theme="interior"] .empty{background:#a59172;border-color:#857356}
+.board[data-board="explore"] .slot.occupied{border:2px solid #dfc694}
+.board[data-board="explore"] .slot.target-interact{outline:3px solid #a4d6ad;background:#326043}
+@media(max-width:760px){.boards.exploring{grid-template-columns:1fr}.board[data-board="explore"] .slot .icon{font-size:clamp(15px,4.5vw,28px)}.board[data-board="explore"] .slot .name{font-size:clamp(8px,2.1vw,12px)}.board[data-board="explore"] .slot .level{font-size:8px;top:3px;left:3px}.scene-actions #next-map{flex:1}.trade-actions{gap:5px}}

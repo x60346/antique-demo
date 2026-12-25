@@ -39,7 +39,7 @@ test('ship hidden, bag shared, scene terrain and net are not inventory',()=>{
 });
 test('wrong tool and repeat tool use do not consume anything or produce repeated drops',()=>{
   let s=buy(newGame());s=gameDrop(s,c(0),b(1)).state;s=explore(s);
-  assert.equal(gameDrop(s,b(1),e(10)).state,s);assert.equal(used(s.boards.explore),0);
+  assert.equal(gameDrop(s,b(1),e(10)).state,s);assert.equal(used(s.boards.explore),9);
   const knife=at(s,b(0)),n=cut(s);assert.equal(at(n,b(0)),knife);
   assert.deepEqual([at(n,e(11)).itemId,at(n,e(17)).itemId,at(n,e(18)).itemId],['R1','R1','netScrap']);
   assert.equal(used(n.boards.bag),2);assert.equal(sceneCell(n,e(10)).spent,true);
@@ -57,11 +57,11 @@ test('packing allows merge and pickup but not tool interactions; return discards
   s=setPacking(s,false).state;s=cut(s);s=pack(s);
   s=gameDrop(s,e(11),e(17)).state;
   s=gameDrop(s,e(17),b(1)).state;
-  assert.equal(at(s,b(1)).itemId,'R2');assert.equal(used(s.boards.explore),1);
+  assert.equal(at(s,b(1)).itemId,'R2');assert.equal(used(s.boards.explore),10);
   const bag=s.boards.bag,oldMap=s.boards.explore;const n=returnShip(s).state;
   assert.equal(n.boards.explore,undefined);assert.equal(n.boards.cabin,initial.boards.cabin);assert.equal(n.boards.bag,bag);
-  assert.equal(n.mapObjects,null);assert.equal(used(oldMap),1);
-  const again=explore(n);assert.equal(used(again.boards.explore),0);assert.equal(sceneCell(again,e(10)).spent,false);
+  assert.equal(n.mapObjects,null);assert.equal(used(oldMap),10);
+  const again=explore(n);assert.equal(used(again.boards.explore),9);assert.equal(sceneCell(again,e(10)).spent,false);
 });
 test('sale quote is non-mutating; confirms only matching individual and removes once',()=>{
   let s=buy(newGame());s=cut(explore(s));s=gameDrop(s,e(11),b(1)).state;s=back(s);
@@ -86,5 +86,5 @@ test('repeat complete core cycle three times without reset; bag tool retained an
 test('tool can be recovered when all funds and knives are lost without manual reset',()=>{
   let s=buy(newGame());s=gameDiscard(s,b(0)).state;assert.equal(s.cash,4);assert.equal(cashPrice(s),0);
   s=buy(s);assert.equal(s.cash,4);assert.equal(at(s,b(0)).itemId,'knife');assert.equal(cashPrice(s),6);
-  s=cut(explore(s));assert.equal(used(s.boards.explore),3);
+  s=cut(explore(s));assert.equal(used(s.boards.explore),12);
 });

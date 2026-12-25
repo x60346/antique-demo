@@ -1,7 +1,7 @@
 import {items,recipes,categories,ordinaryTerminal} from './data.js';
 import {at,same,used} from './engine.js';
-import {buyer} from './game-data.js';
-import {newGame,visibleBoards,sceneCell,gameDrop,inspectGameDrop,gameDiscard,enterBay,setPacking,returnShip,cashPrice,quoteBuy,confirmBuy,quoteSale,confirmSale,bagHasKnife} from './game.js';
+import {buyer,toolShop,maps} from './game-data.js';
+import {newGame,visibleBoards,sceneCell,gameDrop,inspectGameDrop,gameDiscard,enterBay,enterLocation,currentMap,nextMapId,canAdvance,advanceMap,setPacking,returnShip,cashPrice,quoteBuy,confirmBuy,quoteSale,confirmSale,bagHasKnife} from './game.js';
 
 const $=id=>document.getElementById(id);
 let state=newGame(), selected=null, hover=null, pointer=null, targetRef=null, confirmation=null;
@@ -13,34 +13,46 @@ function notify(message,kind='info'){
   $('message').textContent=message;
   $('feedback').firstElementChild.textContent=kind==='success'?'✓':kind==='error'?'!':'●';
 }
+function renderShopProduct(){
+  const product=$('product').value,price=cashPrice(state,product);
+  $('buy-description').textContent=price===0?'缺少小刀且貨款不足，可免費領取一把替代工具。':items[product].name+' · '+price+' 貨款（工具不耗損）';
+  $('buy').textContent=price===0?'領取替代小刀':'購入';
+}
 function renderContext(){
-  const shop=state.scene==='shop';
+  const shop=state.scene==='shop',map=currentMap(state),next=nextMapId(state);
   $('cash').textContent=state.cash;
   $('trade').hidden=!shop;
   $('explore-note').hidden=shop;
-  $('scene-title').textContent=shop?'開店｜船上交易':state.packing?'打包｜沿岸漁灣':'探索｜沿岸漁灣';
+  $('scene-title').textContent=shop?'開店｜船上交易':(state.packing?'打包｜':'探索｜')+map.name;
   $('scene-hint').textContent=shop
-    ?(bagHasKnife(state)?'整理貨物、販售收穫，或帶著小刀再次出發。':'先購入小刀並放入背包，再前往漁灣。')
-    :(state.packing?'決定要帶回的貨物；確認回船後，地圖上的物品不會保留。':'拖曳小刀到廢棄漁網；將散落物移入背包，或在地圖上合成。');
+    ?'準備工具並整理背包，再選擇探索地點。'
+    :(state.packing?'整理並決定要帶回的物品；回船後地圖不保留。':'拖曳或點選工具，再選擇場景物件；散落物可自行拾取。');
   $('scene-primary').textContent=shop?'前往沿岸漁灣':state.packing?'確認返回船上':'開始打包';
-  $('scene-secondary').hidden=shop||!state.packing;
-  $('scene-secondary').textContent='繼續探索';
-  $('buy-description').textContent=cashPrice(state)===0?'免費補給：缺少小刀且貨款不足，可領取一把替代工具。':'小刀 · '+cashPrice(state)+' 貨款（不耗損）';
-  $('buy').textContent=cashPrice(state)===0?'領取替代小刀':'購入小刀';
+  $('scene-secondary').hidden=!shop&&!state.packing;
+  $('scene-secondary').textContent=shop?'前往私人貨倉':'繼續探索';
+  $('next-map').hidden=shop||!next;
+  $('next-map').disabled=!canAdvance(state);
+  $('next-map').textContent=next?'前往'+maps[next].name:'';
+  renderShopProduct();
   $('buyer-dialogue').textContent=buyer.dialogue;
-  $('explore-note').textContent=state.packing?'打包中｜可整理、合成、拾取；要繼續使用工具請返回探索模式。':(state.mapObjects?.['abandoned-net']?.used?'漁網已割開。產物在地圖中，沒有自動放入背包。':'廢棄漁網｜將小刀拖到漁網格。海水及礁石不可放置物品。');
-  $('progress').textContent='漁灣造訪 '+state.visits+' 次 · 已完成 '+state.sales+' 筆販售';
+  const remaining=state.boards.explore?used(state.boards.explore):0,free=state.boards.bag.slots.length-used(state.boards.bag);
+  $('explore-note').textContent=state.packing?'打包中｜背包剩 '+free+' 格，地圖有 '+remaining+' 件物品。回船前可整理、合成或取捨。':next?(canAdvance(state)?'入口已開放｜可先整理貨物，再前往'+maps[next].name+'；不可回到前一張圖。':'入口尚未開放｜用小斧頭清除木料或木板障礙。'):'內部探索｜完成後可開始打包並回船。';
+  $('progress').textContent='探索造訪 '+state.visits+' 次 · 已完成 '+state.sales+' 筆販售';
 }
 function renderBoards(){
   renderContext();
   $('boards').classList.toggle('exploring',state.scene==='explore');
   $('boards').innerHTML=visibleBoards(state).map(id=>state.boards[id]).map(board=>`
-    <section class="board" data-board="${board.id}" aria-label="${board.name}棋盤">
+    <section class="board" data-board="${board.id}" data-theme="${board.id==='explore'?currentMap(state)?.theme:''}" aria-label="${board.name}棋盤">
       <div class="board-head"><h3>${board.name}${board.id==='explore'?'地圖':'棋盤'}</h3><span class="count">${board.id==='explore'?used(board)+' 件散落物':used(board)+' / '+board.slots.length+' 格'}</span></div>
       <div class="grid" style="--cols:${board.cols}">${board.slots.map((inst,i)=>{
         const ref={boardId:board.id,index:i},p=inst&&items[inst.itemId],chosen=same(selected,ref);
         const cell=sceneCell(state,ref);
-        if(cell)return `<button class="slot scenery ${cell.kind==='terrain'?cell.type:'net'} ${cell.spent?'spent':''}" data-board-id="${board.id}" data-index="${i}" aria-label="${cell.name}，${cell.kind==='terrain'?'不可拾取的地形':cell.spent?'已完成互動':'場景物件'}"><span class="icon" aria-hidden="true">${cell.icon}</span><span class="name">${cell.name}</span>${cell.kind==='object'?'<span class="level">場景</span>':''}</button>`;
+        if(cell){
+          const kind=cell.kind==='terrain'?cell.type:cell.kind==='entrance'?'entrance':'object';
+          const sub=cell.kind==='entrance'?'入口':cell.kind==='object'?(cell.spent?'已處理':items[cell.tool].name):'地形';
+          return `<button class="slot scenery ${kind} ${cell.spent?'spent':''}" data-board-id="${board.id}" data-index="${i}" title="${cell.description??cell.name}" aria-label="${cell.name}，${sub}"><span class="level">${sub}</span><span class="icon" aria-hidden="true">${cell.icon}</span><span class="name">${cell.name}</span></button>`;
+        }
         if(!p)return `<button class="slot empty" data-board-id="${board.id}" data-index="${i}" aria-label="${label(ref)}，空格"><span class="number">${i+1}</span></button>`;
         const lvl=p.level?'Lv.'+p.level:p.tool?'工具':p.junk?'垃圾':'指定';
         return `<button class="slot occupied ${p.junk?'junk':''} ${p.tool?'tool':''} ${chosen?'selected':''}" data-board-id="${board.id}" data-index="${i}" data-item-id="${p.id}" data-instance-id="${inst.instanceId}" title="${p.name} · ${lvl}｜${p.description}" aria-label="${label(ref)}，${p.name}，${lvl}" aria-pressed="${chosen}"><span class="level">${lvl}</span>${ordinaryTerminal(p.id)?'<span class="terminal" aria-label="普通合成終點">◆</span>':''}<span class="icon" aria-hidden="true">${p.icon}</span><span class="name">${p.name}</span></button>`;
@@ -62,7 +74,7 @@ function renderDetail(){
   $('detail').className='details'+(inst?'':' empty');
   if(cell){
     $('detail').className='details';
-    $('detail').innerHTML=`<div class="item-detail"><span class="detail-icon" aria-hidden="true">${cell.icon}</span><div><h4>${cell.name}</h4><div class="tags"><span class="tag">${cell.kind==='terrain'?'地形 · 不可拾取':'場景物件 · 不可拾取'}</span></div><p>${cell.kind==='terrain'?'此處不能放置物品。':cell.spent?'本趟已完成互動，重新造訪才會恢復。':cell.description}</p></div></div>`;return;
+    $('detail').innerHTML=`<div class="item-detail"><span class="detail-icon" aria-hidden="true">${cell.icon}</span><div><h4>${cell.name}</h4><div class="tags"><span class="tag">${cell.kind==='terrain'?'地形 · 不可拾取':cell.kind==='entrance'?'入口 · 單向接續':'場景物件 · 不可拾取'}</span></div><p>${cell.kind==='terrain'?(cell.description??'此處不能放置物品。'):cell.kind==='entrance'?cell.description:cell.spent?(cell.spentDescription??'本趟已完成互動，重新造訪才會恢復。'):cell.description}</p></div></div>`;return;
   }
   if(!inst){$('detail').textContent='將滑鼠移到物品上，或點選物品查看說明。';return;}
   const p=items[inst.itemId],tags=[p.level?'Lv.'+p.level:'無階級',...categories(p.id),ordinaryTerminal(p.id)?'普通合成終點':'',p.junk?'不可普通合成':''].filter(Boolean);
@@ -70,7 +82,7 @@ function renderDetail(){
 }
 function select(ref){
   if(!at(state,ref)){
-    const cell=sceneCell(state,ref);if(cell){hover=ref;renderDetail();notify(cell.kind==='terrain'?'此處是地形，不可移動。':cell.spent?'此漁網已割開。':'請將小刀拖到這裡，或先點選小刀再點漁網。');return;}
+    const cell=sceneCell(state,ref);if(cell){hover=ref;renderDetail();if(cell.kind==='entrance'){requestAdvance();return;}notify(cell.kind==='terrain'?(cell.description??'此處是地形，不可移動。'):cell.spent?(cell.spentDescription??'本趟已完成互動。'):'請將'+items[cell.tool].name+'拖到'+cell.name+'，或先點選工具再點場景。');return;}
     notify('此格沒有物品，請先選取一件物品。','error');return;}
   selected=ref;hover=null;renderBoards();slotEl(ref)?.focus({preventScroll:true});
   notify('已選取 '+items[at(state,ref).itemId].name+'；請點選目的格，或按下取消選取。');
@@ -159,10 +171,10 @@ function applyResult(result){
   state=result.state;selected=null;hover=null;renderBoards();notify(result.message,'success');
 }
 $('buy').addEventListener('click',()=>{
-  const quote=quoteBuy(state,$('destination').value);
+  const quote=quoteBuy(state,$('destination').value,$('product').value);
   if(quote.kind!=='buy-quote'){notify(quote.message,'error');return;}
-  confirmAction(quote.price?'購入小刀？':'領取替代小刀？',
-    '將小刀放入 '+state.boards[quote.boardId].name+' '+(quote.index+1)+' 格。'+(quote.price?'支付 '+quote.price+' 貨款。':'免費補給，無需支付貨款。'),
+  confirmAction(quote.price?'購入'+items[quote.itemId].name+'？':'領取替代小刀？',
+    '將'+items[quote.itemId].name+'放入 '+state.boards[quote.boardId].name+' '+(quote.index+1)+' 格。'+(quote.price?'支付 '+quote.price+' 貨款。':'免費補給，無需支付貨款。'),
     ()=>applyResult(confirmBuy(state,quote)));
 });
 $('sell').addEventListener('click',()=>{
@@ -176,6 +188,14 @@ $('scene-primary').addEventListener('click',()=>{
   const left=used(state.boards.explore);
   confirmAction('確認返回船上？',left?'地圖仍有 '+left+' 件物品，離開後不保留。只有背包物品會帶回船上。':'將背包物品帶回船上；本張探索地圖不保留。',()=>applyResult(returnShip(state)));
 });
-$('scene-secondary').addEventListener('click',()=>applyResult(setPacking(state,false)));
+$('scene-secondary').addEventListener('click',()=>applyResult(state.scene==='shop'?enterLocation(state,'warehouse'):setPacking(state,false)));
+function requestAdvance(){
+  if(!canAdvance(state)){notify('入口尚未開放，或目前正處於打包階段。','error');return;}
+  const left=used(state.boards.explore),name=maps[nextMapId(state)].name;
+  confirmAction('前往'+name+'？','無法回到前一張地圖。'+(left?'地圖仍有 '+left+' 件物品，未帶走的物品不會保留。':'未帶走的物品不會保留。')+'只有背包內容會帶入下一張地圖。',()=>applyResult(advanceMap(state)));
+}
+$('next-map').addEventListener('click',requestAdvance);
+$('product').innerHTML=Object.entries(toolShop.prices).map(([id,price])=>'<option value="'+id+'">'+items[id].name+' · '+price+'</option>').join('');
+$('product').addEventListener('change',renderShopProduct);
 $('recipes').innerHTML=recipes.map(r=>`<div class="recipe"><span>${r.inputs.map(id=>items[id].name).join(' ＋ ')}</span><b>→</b><span class="result ${r.type==='cross'?'cross':''}">${items[r.output].name}${r.type==='cross'?'（跨系列）':''}</span></div>`).join('');
 renderBoards();
