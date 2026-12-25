@@ -32,3 +32,15 @@ export const itemArt=Object.freeze({
 });
 export function artUrl(category,name){return new URL('./art/explore/'+category+'/'+name+'.webp',import.meta.url).href;}
 export function mapUrl(id){return new URL('./art/explore/'+mapArt[id]+'.webp',import.meta.url).href;}
+
+// 4×4 transparent atlas, ordered alphabetically to match the packaged files.
+// One network request per category rather than a request per rendered item.
+export const atlasNames=Object.freeze({
+ items:Object.freeze(['axe','blue-glass','boat-model','brush','clean-plate','crowbar','fishhook','glass','knife','long-rope','match','net-scrap','postcard','rope','salvage-hook','shell']),
+ props:Object.freeze(['boat','bundle','crate','cut-net','dock','door','dusty-plate','lantern','lit-lantern','net','open-bundle','open-crate','rocks','shelf','wood-pile','workbench'])
+});
+export function atlasSprite(category,name){
+ const index=atlasNames[category]?.indexOf(name)??-1;
+ if(index<0)return null;
+ return {url:new URL('./art/explore/'+category+'-atlas.webp',import.meta.url).href,x:(index%4)*100/3,y:Math.floor(index/4)*100/3};
+}

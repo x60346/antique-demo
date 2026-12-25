@@ -1,4 +1,4 @@
-import {sceneArt,itemArt,artUrl,mapUrl} from './explore-art.js';
+import {sceneArt,itemArt,artUrl,mapUrl,atlasSprite} from './explore-art.js';
 import {itemName,items,recipes} from './data.js';
 import {at,same,used} from './engine.js';
 import {toolShop,maps} from './game-data.js';
@@ -20,7 +20,11 @@ let hoverTimer=0, hoverAnchor=null, purchasePointer=null, offerPinned=false;
 let startupMessage='';
 try{const saved=loadSave(localStorage);state=saved.state;toolsOpen=saved.ui.toolsOpen;guideHidden=saved.ui.guideHidden;startupMessage='已載入上次手動儲存的進度。';}catch(e){if(e.message!=='尚無本機存檔。')startupMessage='無法自動載入存檔：'+e.message;}
 const coords=el=>el?.closest('.slot')?{boardId:el.closest('.slot').dataset.boardId,index:Number(el.closest('.slot').dataset.index)}:null;
-const artImg=(category,name,cls='')=>'<img class="game-art '+cls+'" src="'+artUrl(category,name)+'" alt="" draggable="false">';
+const artImg=(category,name,cls='')=>{
+ const sprite=atlasSprite(category,name);
+ if(!sprite)return '<img class="game-art '+cls+'" src="'+artUrl(category,name)+'" alt="" draggable="false">';
+ return '<span class="game-art atlas-sprite '+cls+'" aria-hidden="true" style="background-image:url('+sprite.url+');background-position:'+sprite.x+'% '+sprite.y+'%"></span>';
+};
 const itemVisual=p=>p&&itemArt[p.id]?artImg('items',itemArt[p.id]):p?.icon??'';
 const sceneVisual=cell=>{const key=sceneArt(cell);return key?artImg(key==='clean-plate'?'items':'props',key,'scenery-art'):cell.kind==='terrain'?'':cell.icon;};
 const navVisual=(icon,caption)=>'<span class="nav-art" aria-hidden="true">'+icon+'</span><span>'+esc(caption)+'</span>';
