@@ -178,3 +178,79 @@ body:not(.shop-scene) .menu-shortcuts{display:none}
 @media(min-width:1050px){
  .shop-scene #trade .visitor-grid,.shop-scene #trade .visitor-panel:has(.offer-section:not([hidden])) .visitor-grid{left:11%;width:43%}
 }
+
+/* UI-2 review: keep the playable scene open; contextual information floats. */
+.inspect-area{display:contents!important}
+.inspect-area #item-popover{
+ position:fixed;z-index:30;width:min(310px,calc(100vw - 16px));height:auto;max-height:min(420px,75vh);
+ padding:12px 14px;background:#fff8e9f7;border:1px solid #b8a78a;border-radius:10px;
+ box-shadow:0 4px 16px #46534836;pointer-events:none;overflow:auto
+}
+.inspect-area #item-popover.pinned{pointer-events:none}
+.inspect-area #item-popover .details{min-height:0;max-height:none;padding:0;overflow:visible}
+#item-popover .detail-actions{margin:0;padding:0;display:block}
+#item-popover .detail-actions:has(button[hidden]){display:none}
+#item-popover #unpack{pointer-events:auto;margin-top:8px;padding:5px 12px}
+.inspect-area #drop-preview{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:32;max-width:min(600px,90vw);pointer-events:none}
+.inspect-area #read-panel{position:fixed;z-index:25;right:14px;top:62px;width:min(360px,calc(100vw - 28px));height:auto;max-height:45vh;overflow:auto;box-shadow:0 4px 18px #30253f50}
+.game-bottom{display:contents!important}
+.game-bottom #feedback{position:fixed;z-index:36;bottom:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;width:max-content;max-width:min(680px,90vw);min-height:0;max-height:none;padding:8px 14px;background:#fff9eaf4;border:1px solid #b6a78b;box-shadow:0 3px 12px #57493428;pointer-events:none;font-size:14px}
+.game-bottom #feedback[hidden]{display:none}
+.reading .game-bottom #feedback{background:#4b4566;color:#f2eafa}
+.game-bottom #explore-note{margin:0;order:3}
+.shop-scene #trade .shop-heading>div:nth-child(2){left:40%;padding:6px 20px}
+#visitor-status,#port-update{display:none!important}
+.shop-scene #trade .visitor-content{position:absolute;left:11%;top:3%;bottom:15%;width:43%;display:flex;flex-direction:column;gap:9px;z-index:3;pointer-events:none}
+.shop-scene #trade .visitor-content>*{pointer-events:auto}
+.shop-scene #trade .visitor-content .visitor-top,.shop-scene #trade .visitor-panel:has(.offer-section:not([hidden])) .visitor-content .visitor-top{position:relative;left:auto;top:auto;width:100%;flex:none;padding:10px 13px}
+.shop-scene #trade .visitor-content .visitor-grid,.shop-scene #trade .visitor-panel:has(.offer-section:not([hidden])) .visitor-content .visitor-grid{position:relative;left:auto;bottom:auto;width:100%;max-height:none;min-height:0;margin-top:auto;overflow:auto}
+.shop-scene #trade .visitor-top .visitor-name{align-items:center}
+.shop-scene #chat-toggle{margin-left:auto;font-size:12px;padding:3px 10px;min-height:28px}
+.shop-scene #chat-controls{display:flex;align-items:center;gap:6px;margin-top:6px}
+.shop-scene #chat-controls select{flex:1}
+.shop-scene #chat-ask{padding:3px 9px;min-height:28px;font-size:12px}
+.shop-scene .map-prop{width:15%;min-height:100px;padding:5px 7px 7px;display:flex;align-items:stretch;flex-direction:column;gap:3px;cursor:pointer;transform:rotate(2deg);background:#f0deb3}
+.shop-scene .map-prop:hover{outline:2px solid #fff0b5;transform:rotate(0)}
+.map-drawing{position:relative;isolation:isolate;border:1px solid #aeb7a0;display:block;height:80px;background:radial-gradient(ellipse at 10% 14%,#c3d2aa 0 25%,transparent 26%),radial-gradient(ellipse at 88% 90%,#c8d5ad 0 26%,transparent 27%),radial-gradient(ellipse at 64% 17%,#dfddab 0 16%,transparent 17%),#add0d1;overflow:hidden;border-radius:3px}
+.map-drawing i{position:absolute;left:24%;top:35%;width:56%;height:44%;border:2px dashed #b27f56;border-top-color:transparent;border-right-color:transparent;border-radius:50%;transform:rotate(-20deg)}
+.map-drawing span{position:absolute;font-size:21px;color:#547d7a;top:8%;left:10%}.map-drawing span:last-child{left:auto;right:8%;top:auto;bottom:3%;color:#8c6747}
+.shop-scene .map-prop strong{font-size:14px}
+#scene-companion{width:16%;bottom:8%}
+#scene-companion .companion,#explore-companion .companion{position:relative;display:grid;place-items:center;padding:0;margin:0;border:0;background:none;box-shadow:none}
+#scene-companion #hint,#explore-companion #hint{display:block;background:none;border:0;box-shadow:none;padding:0;margin:0;min-width:0;line-height:0;filter:drop-shadow(0 4px 3px #81664838)}
+#scene-companion #hint:hover,#explore-companion #hint:hover{filter:drop-shadow(0 0 5px #ffed9d);transform:translateY(-2px)}
+#scene-companion .companion-icon img{height:clamp(100px,19vh,192px);width:auto;max-width:100%}
+#explore-companion .companion-icon img{height:43px;width:auto}
+.companion-bubble{position:absolute;right:90%;bottom:18%;width:240px;max-width:75vw;padding:10px 12px;border:1px solid #b4a27f;background:#fff8e9;box-shadow:0 3px 10px #69543c25;color:#46635e;line-height:1.45;border-radius:12px;font-size:14px!important;z-index:12;text-align:left}
+#explore-companion .companion-bubble{right:auto;left:0;top:100%;bottom:auto;z-index:40}
+.reading .companion-bubble{background:#514a73;color:#f2eafa}
+.map-dialog-body{padding:20px}
+.destination-cards{display:grid;gap:12px}
+.destination-card{width:100%;display:grid;grid-template-columns:116px minmax(0,1fr) auto;align-items:center;text-align:left;gap:13px;padding:10px;border:1px solid #b4b8a3;border-radius:12px;background:#fff9eb;color:#3d6059}
+.destination-card:hover{background:#e9eee1;border-color:#75988c}
+.destination-art{display:grid;place-items:center;min-height:110px;border-radius:9px;font-size:49px;background:linear-gradient(158deg,#e7e2b8 0 40%,#a9d0ce 40% 75%,#8fbdb7 75%)}
+.destination-art.warehouse{background:repeating-linear-gradient(90deg,#ecd2ac 0 26px,#e1c19b 27px 28px)}
+.destination-copy{display:flex;flex-direction:column;gap:6px}
+.destination-copy strong{font-size:19px}.destination-copy small{font-size:13px;color:#65796d}
+.destination-loot{display:flex;flex-wrap:wrap;gap:5px}.destination-loot span{border:1px solid #d4c7ac;border-radius:6px;background:#f1e9d8;padding:3px 6px;font-size:12px;white-space:nowrap}
+.go-label{border:1px solid #9eb4a1;border-radius:7px;padding:6px 10px;font-weight:700;background:#e2e9d9}
+@media(min-width:1050px) and (min-height:640px){
+ .shop-scene .game-layout:not(.exploration-layout){grid-template-columns:minmax(0,6fr) minmax(0,4fr);grid-template-rows:minmax(315px,52%) minmax(0,1fr)}
+ .game-layout.exploration-layout{grid-template-columns:minmax(0,8fr) minmax(0,4fr);grid-template-rows:minmax(0,1fr)}
+}
+@media(min-width:1050px) and (max-height:800px){
+ .shop-scene #trade .visitor-content{top:1%;gap:5px;bottom:15%}
+ .shop-scene #trade .visitor-content .visitor-top,.shop-scene #trade .visitor-panel:has(.offer-section:not([hidden])) .visitor-content .visitor-top{padding:6px 9px}
+ .shop-scene #trade .visitor-top p{margin:3px 0 0}
+ .shop-scene #trade .visitor-content .visitor-grid,.shop-scene #trade .visitor-panel:has(.offer-section:not([hidden])) .visitor-content .visitor-grid{padding:5px 7px}
+ .shop-scene #scene-companion{bottom:7%}
+ .shop-scene #scene-companion .companion-icon img{height:clamp(100px,17vh,132px)}
+ .map-drawing{height:67px}
+ .shop-scene .map-prop{min-height:0;width:15%}
+}
+@media(max-width:650px){
+ .shop-scene #trade .visitor-content{left:2%;top:10%;bottom:24%;width:64%}
+ .shop-scene .map-prop{width:32%}
+ .shop-scene .game-layout .board[data-board="cabin"]{grid-row:2}.shop-scene .game-layout .board[data-board="bag"]{grid-row:3}
+ .destination-card{grid-template-columns:66px 1fr;gap:8px}.destination-art{font-size:36px;min-height:84px}.go-label{grid-column:2;width:max-content}.destination-copy strong{font-size:17px}
+}
