@@ -9,9 +9,13 @@ import {activeVisitor,visitOffers,sourceName,nextVisitor,closeShop,openShop,quot
 import {readInventory,readOffer,readToolOffer,readScene,readVisibleMemories,memoryText} from './memory.js';
 import {journal,flowLabel,isRisky,dayVisitors,currentHint,eligibleGift,quoteGift,confirmGift,packingGiftLocation,availableGifts,pendingNewsCount} from './world.js';
 import {sceneMemories} from './memory-data.js';
+import {storeSave,loadSave,clearSave} from './save.js';
+import {guideFor} from './guide.js';
 
 const $=id=>document.getElementById(id);
-let state=newGame(), selected=null, hover=null, pointer=null, targetRef=null, confirmation=null, toolsOpen=false, chatKey=null, reading=false, lastRead=null;
+let state=newGame(), selected=null, hover=null, pointer=null, targetRef=null, confirmation=null, toolsOpen=false, chatKey=null, reading=false, lastRead=null, guideHidden=false;
+let startupMessage='';
+try{const saved=loadSave(localStorage);state=saved.state;toolsOpen=saved.ui.toolsOpen;guideHidden=saved.ui.guideHidden;startupMessage='已載入上次手動儲存的進度。';}catch(e){if(e.message!=='尚無本機存檔。')startupMessage='無法自動載入存檔：'+e.message;}
 const coords=el=>el?.closest('.slot')?{boardId:el.closest('.slot').dataset.boardId,index:Number(el.closest('.slot').dataset.index)}:null;
 const slotEl=ref=>ref?document.querySelector(`.slot[data-board-id="${ref.boardId}"][data-index="${ref.index}"]`):null;
 const label=ref=>state.boards[ref.boardId].name+' '+(ref.index+1)+' 格';
@@ -60,7 +64,7 @@ function inspectTool(){
 function lockReadingControls(){
   // Retain the original disabled state of every control, while still allowing
   // focus/hover/taps on the boards and non-inventory offer cards.
-  const selector='.scene-actions button:not(#read-toggle), #trade button, #trade select:not(#product), .detail-actions button, #hint, #collection, #gift-open, #gift-locate';
+  const selector='.scene-actions button:not(#read-toggle), #trade button, #trade select:not(#product), .detail-actions button, #hint, #collection, #gift-open, #gift-locate, #menu-open';
   for(const el of document.querySelectorAll(selector)){
     if(reading){if(!el.disabled){el.dataset.readPaused='1';el.disabled=true;}}
     else if(el.dataset.readPaused){el.disabled=false;delete el.dataset.readPaused;}
@@ -112,7 +116,7 @@ function renderShop(){
     $('buyer-demand').textContent=v.demand;
     $('offers').innerHTML=visitOffers(state).map(o=>{
       const item=items[o.itemId];
-      return '<article class="offer '+(o.instance.memoryRead?'memory-seen':'')+'" data-offer-card="'+o.offerId+'" tabindex="0" aria-label="查看 '+item.name+' '+o.price+' 貨款"><span class="offer-icon" aria-hidden="true">'+item.icon+'</span><div><strong>'+item.name+'</strong>'+flowTag(o.instance)+'<span class="offer-meta">'+(o.contents?'整包販售 · 內容未公開':item.level?'Lv.'+item.level:item.tool?'工具':'古物')+' · '+o.price+' 貨款</span><span class="offer-info">'+item.description+'</span>'+(!o.sold&&!reading?memoryDetails(o.instance):'')+'</div><button class="secondary" data-offer="'+o.offerId+'" '+(o.sold?'disabled':'')+'>'+ (o.sold?'已成交':'詢價購入')+'</button></article>';
+      return '<article class="offer '+(o.instance.memoryRead?'memory-seen':'')+'" data-offer-card="'+o.offerId+'" tabindex="0" aria-label="查看 '+item.name+' '+o.price+' 貨款"><span class="offer-icon" aria-hidden="true">'+item.icon+'</span><div><strong>'+item.name+'</strong>'+flowTag(o.instance)+'<span class="offer-meta">'+(o.contents?'整包販售 · 內容未公開':item.level?'Lv.'+item.level:item.tool?'工具':'古物')+' · '+o.price+' 貨款</span><span class="offer-info">'+item.description+'</span>'+(!o.sold&&!reading?'<details class="offer-more"><summary>查看線索</summary><p>'+esc(item.description)+'</p>'+memoryDetails(o.instance)+'</details>':'')+'</div><button class="secondary" data-offer="'+o.offerId+'" '+(o.sold?'disabled':'')+'>'+ (o.sold?'已成交':'詢價購入')+'</button></article>';
     }).join('')||'<p class="muted small">這位客人只收購貨物。</p>';
     const key=state.day+':'+state.visitorIndex;
     if(chatKey!==key){
@@ -130,6 +134,8 @@ function renderShop(){
 }
 function renderContext(){
   const shop=state.scene==='shop',map=currentMap(state),next=nextMapId(state);
+  $('game-layout').classList.toggle('exploration-layout',!shop);
+  document.body.classList.toggle('exploring',!shop);
   $('cash').textContent=state.cash;
   $('trade').hidden=!shop;
   $('explore-note').hidden=shop;
@@ -147,11 +153,12 @@ function renderContext(){
   if(shop)renderShop();
   const remaining=state.boards.explore?used(state.boards.explore):0,free=state.boards.bag.slots.length-used(state.boards.bag);
   $('explore-note').textContent=state.packing?'打包中｜背包剩 '+free+' 格，地圖有 '+remaining+' 件物品。回船前可整理、合成或取捨。':next?(canAdvance(state)?'入口已開放｜可先整理貨物，再前往'+maps[next].name+'；不可回到前一張圖。':'入口尚未開放｜用小斧頭清除木料或木板障礙。'):'內部探索｜完成後可開始打包並回船。';
-  renderWorld();
+  renderWorld();renderGuide();
   $('progress').textContent='探索造訪 '+state.visits+' 次 · 已完成 '+state.sales+' 筆販售';
 }
 function renderWorld(){
   $('port-values').textContent='治安 '+state.port.security+'｜經濟 '+state.port.economy+'｜現代化 '+state.port.modernization;
+  $('port-news-values').textContent=$('port-values').textContent;
   const pending=pendingNewsCount(state);
   $('port-update').textContent='第 '+state.day+' 日｜'+journal(state).filter(n=>n.published===state.day).length+' 則新報導'+(pending?'｜'+pending+' 則待隔日刊登':'');
   $('newspaper').textContent=pending?'📰 晚星日報（有待刊消息）':'📰 晚星日報';
@@ -226,7 +233,7 @@ function renderBoards(){
   $('boards').innerHTML=visibleBoards(state).map(id=>state.boards[id]).map(board=>`
     <section class="board" data-board="${board.id}" data-theme="${board.id==='explore'?currentMap(state)?.theme:''}" aria-label="${board.name}棋盤">
       <div class="board-head"><h3>${board.name}${board.id==='explore'?'地圖':'棋盤'}</h3><span class="count">${board.id==='explore'?used(board)+' 件散落物':used(board)+' / '+board.slots.length+' 格'}</span></div>
-      <div class="grid" style="--cols:${board.cols}">${board.slots.map((inst,i)=>{
+      <div class="grid" style="--cols:${board.cols};--rows:${board.rows}">${board.slots.map((inst,i)=>{
         const ref={boardId:board.id,index:i},p=inst&&items[inst.itemId],chosen=same(selected,ref);
         const cell=sceneCell(state,ref);
         if(cell){
@@ -242,10 +249,12 @@ function renderBoards(){
       }).join('')}</div>
     </section>`).join('');
   renderDetail();
+  showLegalTargets(selected);
   lockReadingControls();
 }
 function renderDetail(){
   if(reading)return;
+  renderDropPreview(selected,hover);
   const ref=hover&&(at(state,hover)||sceneCell(state,hover))?hover:selected;
   const inst=at(state,ref);
   $('discard').disabled=!at(state,selected)||!!at(state,selected)?.locked;
@@ -253,7 +262,7 @@ function renderDetail(){
   $('clear').disabled=!selected;
   const cell=sceneCell(state,ref);
   const sale=selected?quoteSale(state,selected):null;
-  $('sell').disabled=!selected||!activeVisitor(state);
+  $('sell').disabled=sale?.kind!=='sale-quote';
   const sel=at(state,selected);
   $('gift').hidden=!eligibleGift(state,selected);
   $('unpack').hidden=state.scene!=='shop'||sel?.itemId!=='parcel';
@@ -307,6 +316,27 @@ boardRoot.addEventListener('pointerdown',e=>{
   const ref=coords(e.target);if(!ref||!at(state,ref))return;
   pointer={id:e.pointerId,from:ref,x:e.clientX,y:e.clientY,dragging:false};
 });
+function showLegalTargets(from){
+  for(const el of boardRoot.querySelectorAll('.slot')){
+    el.classList.remove('legal-merge','legal-move','legal-swap','legal-interact');
+    if(!from||reading)continue;
+    const r=inspectGameDrop(state,from,coords(el));
+    if(r.kind!=='invalid')el.classList.add('legal-'+r.kind);
+  }
+}
+function renderDropPreview(from,to){
+  const preview=$('drop-preview');
+  if(!from||!to||same(from,to)||reading){preview.hidden=true;return;}
+  const result=inspectGameDrop(state,from,to);
+  if(result.kind==='merge'){
+    const p=items[result.recipe.output];
+    preview.innerHTML='<span class="preview-icon">'+p.icon+'</span><div><strong>合成預覽：'+esc(p.name)+'</strong><small>兩件物品將整理成一件，存放在目標格。</small></div>';
+  }else{
+    preview.textContent=result.message;
+  }
+  preview.className='drop-preview '+result.kind;
+  preview.hidden=false;
+}
 function clearTarget(){
   if(targetRef){const el=slotEl(targetRef);el?.classList.remove('target-move','target-swap','target-merge','target-invalid','target-interact');}
   targetRef=null;
@@ -314,8 +344,8 @@ function clearTarget(){
 function updateTarget(x,y){
   const to=coords(document.elementFromPoint(x,y));
   clearTarget(); targetRef=to;
-  if(to){const result=inspectGameDrop(state,pointer.from,to);slotEl(to)?.classList.add('target-'+result.kind);notify(result.message,result.kind==='invalid'?'error':'info');}
-  else notify('移至有效格位以操作；放在外側不會丟棄。');
+  if(to){const result=inspectGameDrop(state,pointer.from,to);slotEl(to)?.classList.add('target-'+result.kind);renderDropPreview(pointer.from,to);notify(result.message,result.kind==='invalid'?'error':'info');}
+  else {$('drop-preview').hidden=true;notify('移至有效格位以操作；放在外側不會丟棄。');}
 }
 window.addEventListener('pointermove',e=>{
   if(!pointer||e.pointerId!==pointer.id)return;
@@ -326,7 +356,7 @@ window.addEventListener('pointermove',e=>{
     slotEl(pointer.from)?.classList.add('drag-source');
     const p=items[at(state,pointer.from).itemId];
     const ghost=document.createElement('div');ghost.id='ghost';ghost.className='ghost';ghost.innerHTML='<span>'+p.icon+'</span>'+p.name;document.body.append(ghost);
-    renderDetail();
+    renderDetail();showLegalTargets(pointer.from);
   }
   if(pointer.dragging){e.preventDefault();const ghost=$('ghost');ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px';updateTarget(e.clientX,e.clientY);}
 },{passive:false});
@@ -346,7 +376,7 @@ window.addEventListener('pointerup',e=>endPointer(e));
 window.addEventListener('pointercancel',e=>endPointer(e,true));
 boardRoot.addEventListener('click',e=>{if(performance.now()<ignoreClickUntil&&e.detail!==0)return;activate(coords(e.target));});
 $('clear').addEventListener('click',()=>{selected=null;hover=null;renderBoards();notify('已取消選取。');});
-window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('confirm').open&&!$('news-dialog').open&&!$('collection-dialog').open&&!$('gift-dialog').open){if(reading){setReading(false);return;}if(pointer?.dragging)endPointer({pointerId:pointer.id},true);selected=null;hover=null;renderBoards();notify('已取消選取。');}});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')){if(reading){setReading(false);return;}if(pointer?.dragging)endPointer({pointerId:pointer.id},true);selected=null;hover=null;renderBoards();notify('已取消選取。');}});
 function confirmAction(title,body,action){confirmation=action;$('confirm-title').textContent=title;$('confirm-text').textContent=body;$('confirm').showModal();}
 $('confirm').addEventListener('close',()=>{const fn=confirmation;confirmation=null;if($('confirm').returnValue==='ok')fn?.();else notify('已取消，貨款與物品皆未變更。');$('confirm').returnValue='';});
 $('discard').addEventListener('click',()=>{
@@ -376,13 +406,14 @@ $('scene-primary').addEventListener('click',()=>{
   if(state.scene==='shop'){toolsOpen=false;applyResult(enterBay(state));return;}
   if(!state.packing){applyResult(setPacking(state,true));return;}
   const left=used(state.boards.explore);
+  if(!left){applyResult(returnShip(state));return;}
   confirmAction('確認返回船上？',left?'地圖仍有 '+left+' 件物品，離開後不保留。只有背包物品會帶回船上。':'將背包物品帶回船上；本張探索地圖不保留。',()=>applyResult(returnShip(state)));
 });
 $('scene-secondary').addEventListener('click',()=>{toolsOpen=false;applyResult(state.scene==='shop'?enterLocation(state,'warehouse'):setPacking(state,false));});
 $('tool-toggle').addEventListener('click',()=>{toolsOpen=!toolsOpen;renderShop();});
 $('tool-close').addEventListener('click',()=>{toolsOpen=false;renderShop();});
 $('next-visitor').addEventListener('click',()=>{
-  confirmAction('送走目前來客？','未成交商品將由客人帶走，已購貨物及委託保留。',()=>{toolsOpen=false;applyResult(nextVisitor(state));});
+  toolsOpen=false;applyResult(nextVisitor(state));
 });
 $('shop-day').addEventListener('click',()=>{
   if(!state.open){toolsOpen=false;applyResult(openShop(state));return;}
@@ -423,6 +454,7 @@ $('unpack').addEventListener('click',()=>{
 function requestAdvance(){
   if(!canAdvance(state)){notify('入口尚未開放，或目前正處於打包階段。','error');return;}
   const left=used(state.boards.explore),name=maps[nextMapId(state)].name;
+  if(!left){applyResult(advanceMap(state));return;}
   confirmAction('前往'+name+'？','無法回到前一張地圖。'+(left?'地圖仍有 '+left+' 件物品，未帶走的物品不會保留。':'未帶走的物品不會保留。')+'只有背包內容會帶入下一張地圖。',()=>applyResult(advanceMap(state)));
 }
 $('next-map').addEventListener('click',requestAdvance);
@@ -432,4 +464,43 @@ $('tool-item').addEventListener('pointerover',e=>{if(e.pointerType!=='touch')ins
 $('tool-item').addEventListener('focusin',inspectTool);
 $('tool-item').addEventListener('click',inspectTool);
 $('tool-item').addEventListener('keydown',e=>{if(reading&&(e.key==='Enter'||e.key===' ')){e.preventDefault();inspectTool();}});
+function renderGuide(){
+  const guide=guideFor(state);
+  $('guide').hidden=guideHidden;
+  $('guide-title').textContent=guide.title;$('guide-text').textContent=guide.text;
+  $('guide-toggle').textContent=guideHidden?'顯示遊玩引導':'隱藏遊玩引導';
+}
+$('guide-hide').addEventListener('click',()=>{guideHidden=true;renderGuide();});
+$('guide-toggle').addEventListener('click',()=>{guideHidden=!guideHidden;renderGuide();$('menu-dialog').close();});
+$('recipes-open').addEventListener('click',()=>$('recipes-dialog').showModal());
+function refreshMenu(){
+  $('save-error').textContent='';
+  try{const saved=loadSave(localStorage);$('save-summary').textContent='上次存檔：第 '+saved.state.day+' 日 · '+saved.state.cash+' 貨款 · '+(saved.state.mapId?maps[saved.state.mapId].name:'船上')+' · '+new Date(saved.savedAt).toLocaleString('zh-TW');$('load-game').disabled=false;}
+  catch(e){$('save-summary').textContent=e.message;$('load-game').disabled=true;}
+}
+$('menu-open').addEventListener('click',()=>{if(reading||pointer?.dragging)return;refreshMenu();$('menu-dialog').showModal();});
+$('save-game').addEventListener('click',()=>{
+  try{storeSave(localStorage,state,{guideHidden,toolsOpen});refreshMenu();$('save-error').textContent='已儲存目前進度。';notify('已儲存本機進度。','success');}
+  catch(e){$('save-error').textContent='儲存失敗：'+e.message;}
+});
+function restoreGame(newState,ui={}){
+  if(reading)setReading(false);
+  state=newState;guideHidden=!!ui.guideHidden;toolsOpen=!!ui.toolsOpen&&state.scene==='shop';
+  selected=null;hover=null;pointer=null;targetRef=null;chatKey=null;lastRead=null;
+  $('ghost')?.remove();$('drop-preview').hidden=true;
+  renderBoards();
+}
+$('load-game').addEventListener('click',()=>{
+  let save;try{save=loadSave(localStorage);}catch(e){$('save-error').textContent=e.message;return;}
+  $('menu-dialog').close();
+  confirmAction('讀取上次存檔？','目前未儲存的進度將被取代。',()=>{restoreGame(save.state,save.ui);notify('已載入上次儲存的進度。','success');});
+});
+$('restart-game').addEventListener('click',()=>{
+  $('menu-dialog').close();
+  confirmAction('重新開始 Demo？','確認後會刪除本機存檔與目前進度，從第 1 日重新開始。',()=>{
+    try{clearSave(localStorage);}catch(e){notify('無法清除本機存檔：'+e.message,'error');return;}
+    restoreGame(newGame());notify('已重新開始。','success');
+  });
+});
 renderBoards();
+if(startupMessage)notify(startupMessage);
