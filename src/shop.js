@@ -43,7 +43,7 @@ export function quoteOffer(state,offerId,boardId,targetIndex=null){
   if(!activeVisitor(state)||!ownedBoard(boardId))return invalid(state,'目前沒有可交易的來客或庫存棋盤。');
   const offer=visitOffers(state).find(o=>o.offerId===offerId);
   if(!offer||offer.sold)return invalid(state,'這件商品已售出或客人已離開。');
-  if(state.cash<offer.price)return invalid(state,'貨款不足，需要 '+offer.price+' 貨款。');
+  if(state.cash<offer.price)return invalid(state,'金錢不足，需要 '+offer.price+' 金錢。');
   const slots=state.boards[boardId].slots,index=targetIndex??slots.indexOf(null);
   if(targetIndex!==null&&(!Number.isInteger(index)||index<0||index>=slots.length||slots[index]!==null))return invalid(state,'請放入空格。');
   if(index<0)return invalid(state,'指定棋盤已滿，請先整理或改選另一個棋盤。');
@@ -52,11 +52,11 @@ export function quoteOffer(state,offerId,boardId,targetIndex=null){
 export function confirmOffer(state,quote){
   if(quote?.kind!=='offer-quote')return invalid(state,'沒有待確認的來客商品報價。');
   const fresh=quoteOffer(state,quote.offerId,quote.boardId,quote.index);
-  if(fresh.kind!=='offer-quote'||fresh.index!==quote.index||fresh.price!==quote.price||state.cash!==quote.expectedCash)return invalid(state,'商品、貨款或庫存已改變，請重新報價。');
+  if(fresh.kind!=='offer-quote'||fresh.index!==quote.index||fresh.price!==quote.price||state.cash!==quote.expectedCash)return invalid(state,'商品、金錢或庫存已改變，請重新報價。');
   const o=visitOffers(state).find(o=>o.offerId===fresh.offerId),v=activeVisitor(state);
   const board=state.boards[fresh.boardId],slots=[...board.slots];
   slots[fresh.index]=o.instance;
-  return result({...state,cash:state.cash-fresh.price,nextId:state.nextId+1,soldOffers:[...state.soldOffers,o.offerId],boards:{...state.boards,[board.id]:{...board,slots}}},'buy','成交：購入'+items[o.itemId].name+'，支付 '+o.price+' 貨款。');
+  return result({...state,cash:state.cash-fresh.price,nextId:state.nextId+1,soldOffers:[...state.soldOffers,o.offerId],boards:{...state.boards,[board.id]:{...board,slots}}},'buy','成交：購入'+items[o.itemId].name+'，支付 '+o.price+' 金錢。');
 }
 export function quoteSale(state,ref){
   const v=activeVisitor(state);
@@ -79,7 +79,7 @@ export function confirmSale(state,quote){
   if(fresh.kind!=='sale-quote'||fresh.visitKey!==quote.visitKey||fresh.instanceId!==quote.instanceId||fresh.price!==quote.price||fresh.flow!==quote.flow)return invalid(state,'來客、物品或報價已改變，請重新報價。');
   const removed=discard(state,quote.ref);
   if(fresh.risky&&activeVisitor(state).inspection&&!state.inspectionDone){
-    return result({...removed.state,inspectionDone:true,inspectionCount:state.inspectionCount+1},'inspection','便衣稽查：對方出示證件，確認該物品的流通狀態有問題。僅沒收當筆商品，未收款，其他貨物與貨款保留。');
+    return result({...removed.state,inspectionDone:true,inspectionCount:state.inspectionCount+1},'inspection','便衣稽查：對方出示證件，確認該物品的流通狀態有問題。僅沒收當筆商品，未收款，其他貨物與金錢保留。');
   }
   if(fresh.risky&&activeVisitor(state).inspection)return invalid(state,'稽查已揭露，對方不再收購受限物品。');
   const inst=at(state,quote.ref);
@@ -87,7 +87,7 @@ export function confirmSale(state,quote){
   if(inst.stolen)next=adjustPort(next,{security:-12});
   next=queueSaleNews(next,inst);
   const newsNotice=pendingNewsCount(next)>pendingNewsCount(state)?' 有交易後續消息將在再次營業（第 '+(state.day+1)+' 日）刊登。':'';
-  return result(next,'sale','成交：販售 '+items[fresh.itemId].name+'，取得 '+fresh.price+' 貨款。'+(inst.stolen?' 港區治安下降。':'')+newsNotice);
+  return result(next,'sale','成交：販售 '+items[fresh.itemId].name+'，取得 '+fresh.price+' 金錢。'+(inst.stolen?' 港區治安下降。':'')+newsNotice);
 
 }
 export function acceptCommission(state){
@@ -106,7 +106,7 @@ export function confirmCommission(state,quote){
   const fresh=quoteCommission(state,quote.ref);
   if(fresh.kind!=='commission-quote'||fresh.visitKey!==quote.visitKey||fresh.instanceId!==quote.instanceId||fresh.price!==quote.price)return invalid(state,'交付條件已改變，請重新確認。');
   const removed=discard(state,quote.ref);
-  return result(adjustPort({...removed.state,cash:state.cash+fresh.price,sales:state.sales+1,commissionStatus:'completed',shipCollection:[...state.shipCollection,{name:'收藏家的感謝明信片',icon:'✉️',note:'收藏家為尋回指定船模致謝。這是紀念物，不是販售庫存。'}]},{economy:3}),'commission','完成「'+commission.name+'」，取得 '+fresh.price+' 貨款。');
+  return result(adjustPort({...removed.state,cash:state.cash+fresh.price,sales:state.sales+1,commissionStatus:'completed',shipCollection:[...state.shipCollection,{name:'收藏家的感謝明信片',icon:'✉️',note:'收藏家為尋回指定船模致謝。這是紀念物，不是販售庫存。'}]},{economy:3}),'commission','完成「'+commission.name+'」，取得 '+fresh.price+' 金錢。');
 }
 export function quoteUnpack(state,ref){
   if(!onShip(state)||!ownedBoard(ref?.boardId))return invalid(state,'請在船上整理貨物時拆包。');

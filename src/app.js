@@ -2,7 +2,7 @@ import {sceneArt,itemArt,artUrl,mapUrl,atlasSprite} from './explore-art.js';
 import {itemName,items,recipes} from './data.js';
 import {at,same,used} from './engine.js';
 import {toolShop,maps} from './game-data.js';
-import {newGame,visibleBoards,sceneCell,gameDrop,inspectGameDrop,enterBay,enterLocation,currentMap,nextMapId,canAdvance,advanceMap,setPacking,returnShip,cashPrice,quoteBuy,confirmBuy,quoteSale,confirmSale,bagHasKnife,toolOfferInstance} from './game.js';
+import {newGame,visibleBoards,sceneCell,gameDrop,inspectGameDrop,quickTransfer,enterBay,enterLocation,currentMap,nextMapId,canAdvance,advanceMap,setPacking,returnShip,cashPrice,quoteBuy,confirmBuy,quoteSale,confirmSale,bagHasKnife,toolOfferInstance} from './game.js';
 
 import {commission} from './shop-data.js';
 import {activeVisitor,visitOffers,nextVisitor,closeShop,openShop,quoteOffer,confirmOffer,acceptCommission,quoteCommission,confirmCommission,quoteUnpack,confirmUnpack} from './shop.js';
@@ -46,25 +46,32 @@ function memoryDetails(inst){
   const fragment=memoryText(inst);
   return fragment?'<div class="memory-record"><strong>記憶</strong><p>'+esc(fragment)+'</p></div>':'';
 }
-function memoryDisplay(name,inst){
-  $('read-title').textContent=name;
-  $('read-text').textContent=inst?memoryText(inst):'沒有可讀取的物件記憶。';
-  $('read-note').textContent=inst?.memoryStatus==='failed'?'讀取失敗｜此個體的結果固定，退出後仍可查看。':inst?.memoryStatus==='partial'?'交錯片段｜未拆貨包的內容仍未知。':'記憶是片段，不是鑑定結論。退出後可查看並比對線索。';
+function memoryDisplay(name,inst,anchor){
+  const popup=$('read-panel');
+  if(!inst||!anchor){popup.hidden=true;return;}
+  $('read-text').textContent=memoryText(inst);
+  popup.hidden=false;
+  const r=anchor.getBoundingClientRect(),w=popup.offsetWidth,h=popup.offsetHeight;
+  let x=r.right+8,y=r.top+(r.height-h)/2;
+  if(x+w>innerWidth-8)x=r.left-w-8;
+  if(x<8){x=Math.max(8,Math.min(innerWidth-w-8,r.left));y=r.bottom+8;if(y+h>innerHeight-8)y=r.top-h-8;}
+  popup.style.left=Math.max(8,Math.min(innerWidth-w-8,x))+'px';
+  popup.style.top=Math.max(8,Math.min(innerHeight-h-8,y))+'px';
 }
 function inspectBoard(ref){
   if(!reading||!ref)return;
   const inst=at(state,ref),cell=sceneCell(state,ref);
-  if(!inst&&!cell)return;
+  if(!inst&&!cell){$('read-panel').hidden=true;return;}
   const result=inst?readInventory(state,ref):readScene(state,ref);
   state=result.state;lastRead={kind:'board',ref};
-  memoryDisplay(inst?itemName(inst):cell.name,result.instance);
+  memoryDisplay(inst?itemName(inst):cell.name,result.instance,slotEl(ref));
   if(result.instance)slotEl(ref)?.classList.add('memory-seen');
 }
 function inspectOffer(id){
   if(!reading||toolsOpen)return;
   const o=visitOffers(state).find(o=>o.offerId===id&&!o.sold);if(!o)return;
   const result=readOffer(state,id);state=result.state;lastRead={kind:'offer',id};
-  memoryDisplay(items[o.itemId].name+'（尚未購入）',result.instance);
+  memoryDisplay(items[o.itemId].name,result.instance,[...document.querySelectorAll('[data-offer-card]')].find(el=>el.dataset.offerCard===id));
   document.querySelectorAll('[data-offer-card]').forEach(el=>{if(el.dataset.offerCard===id)el.classList.add('memory-seen')});
 }
 function inspectTool(id){
@@ -72,7 +79,7 @@ function inspectTool(id){
   const result=readToolOffer(state,id);
   if(!result.instance)return;
   state=result.state;lastRead={kind:'tool',id};
-  memoryDisplay(items[id].name+'（尚未購入）',result.instance);
+  memoryDisplay(items[id].name,result.instance,[...document.querySelectorAll('[data-tool-card]')].find(el=>el.dataset.toolCard===id));
   document.querySelectorAll('[data-tool-card]').forEach(el=>{if(el.dataset.toolCard===id)el.classList.add('memory-seen')});
 }
 function lockReadingControls(){
@@ -92,15 +99,11 @@ function setReading(value){
   else {reading=true;lastRead=null;state=readVisibleMemories(state,{toolsOpen});}
   selected=null;closeDetail();inspectedOfferId=null;
   document.body.classList.toggle('reading',reading);
-  $('read-panel').hidden=!reading;$('read-toggle').setAttribute('aria-pressed',String(reading));
+  $('read-panel').hidden=true;$('read-toggle').setAttribute('aria-pressed',String(reading));
   $('read-toggle').setAttribute('aria-label',reading?'退出讀取模式':'讀取模式');$('read-toggle').title=reading?'退出讀取模式':'讀取模式';
-  if(reading){
-    $('read-title').textContent='目前場景已讀取';
-    $('read-text').textContent='已記錄目前場景所有可讀取物品的結果。移到物品上，或點選物品，即可查看記憶。';
-    $('read-note').textContent='讀取期間暫停整理、交易與探索操作。記憶只是片段，退出後可比對線索。';
-  }else if(lastRead?.kind==='board')hover=lastRead.ref;
+  if(!reading&&lastRead?.kind==='board')hover=lastRead.ref;
   renderBoards();lockReadingControls();
-  notify(reading?'記憶視界已開啟，當前場景的記憶已記錄。':'返回普通模式，已讀取的片段保留在物品說明。');
+
 }
 function renderToolOffers(){
   $('tool-offers').innerHTML=Object.keys(toolShop.prices).map(id=>{
@@ -173,6 +176,7 @@ function renderContext(){
   $('companion-message').hidden=true;$('hint').setAttribute('aria-expanded','false');
   $('menu-collection').hidden=!shop;
   $('cash').textContent=state.cash;
+  $('commission-open').hidden=state.commissionStatus!=='accepted';
   $('trade').hidden=!shop;
   $('tool-toggle').hidden=!shop;
   $('explore-note').hidden=true;
@@ -265,6 +269,8 @@ function renderDetail(){
   const sale=selected?quoteSale(state,selected):null;
   $('sell').disabled=sale?.kind!=='sale-quote';
   const sel=at(state,selected);
+  $('transfer-item').hidden=!inst||!detailPinned;
+  $('transfer-item').title=ref?.boardId==='bag'?(state.scene==='shop'?'移至船艙':'移至地圖'):'移至背包';
   $('unpack').hidden=state.scene!=='shop'||sel?.itemId!=='parcel'||!same(ref,selected);
   $('deliver-commission').disabled=!selected;
   $('sale-item-icon').innerHTML=sel?itemVisual(items[sel.itemId]):'＋';
@@ -355,12 +361,27 @@ function activate(ref){
   select(ref);
 }
 const boardRoot=$('boards');
+boardRoot.addEventListener('contextmenu',e=>{
+  const ref=coords(e.target);
+  if(!ref||!at(state,ref))return;
+  e.preventDefault();
+  if(!reading&&!pointer&&!purchasePointer)applyResult(quickTransfer(state,ref));
+});
+$('transfer-item').addEventListener('click',()=>{
+  if(!reading&&detailPinned)applyResult(quickTransfer(state,detailPinned));
+});
+$('commission-open').addEventListener('click',()=>{
+  const count=[state.boards.bag,state.boards.cabin].flatMap(b=>b.slots).filter(i=>i?.itemId===commission.itemId&&commission.sources.includes(i.source)&&!i.locked&&!isRisky(i)).length;
+  $('commission-log-item').innerHTML=itemVisual(items[commission.itemId]);
+  $('commission-log-status').textContent=count?'已找到指定船模，回船後交給船模收藏家。':'尚未找到指定船模。';
+  $('commission-dialog').showModal();
+});
 boardRoot.addEventListener('pointerover',e=>{
   if(pointer||purchasePointer||e.pointerType==='touch')return;
-  const r=coords(e.target),el=slotEl(r);if(reading){if(!same(r,hover)){hover=r;inspectBoard(r);}return;}
+  const r=coords(e.target),el=slotEl(r);if(reading){if(!same(r,hover)){hover=r;if(r)inspectBoard(r);else $('read-panel').hidden=true;}return;}
   if(el&&el!==hoverAnchor?.el&&(at(state,r)||sceneCell(state,r)&&sceneCell(state,r).kind!=='terrain')){if(detailPinned&&!same(detailPinned,r))closeDetail();queueInspection(el,r);}else if(!el||!at(state,r)&&(!sceneCell(state,r)||sceneCell(state,r).kind==='terrain'))clearTransient();
 });
-boardRoot.addEventListener('pointerleave',()=>{if(reading)hover=null;else clearTransient();});
+boardRoot.addEventListener('pointerleave',()=>{if(reading){hover=null;$('read-panel').hidden=true;}else clearTransient();});
 boardRoot.addEventListener('focusin',e=>{if(reading&&!pointer?.dragging){hover=coords(e.target);inspectBoard(hover);}});
 boardRoot.addEventListener('pointerdown',e=>{
   if(reading||!e.isPrimary||e.button!==0||pointer)return;
@@ -456,6 +477,7 @@ window.addEventListener('pointercancel',e=>endPointer(e,true));
 boardRoot.addEventListener('click',e=>{if(performance.now()<ignoreClickUntil&&e.detail!==0)return;const ref=coords(e.target);if(ref)activate(ref);else closeDetail();});
 document.addEventListener('pointerdown',e=>{
   if(!reading&&!e.target.closest('#item-popover')&&!e.target.closest('.slot')&&!e.target.closest('[data-offer-card],[data-tool-card]'))closeDetail();
+  if(reading&&!e.target.closest('.slot,[data-offer-card],[data-tool-card],#read-toggle'))$('read-panel').hidden=true;
   if(!e.target.closest('.companion')){$('companion-message').hidden=true;$('hint').setAttribute('aria-expanded','false');}
 });
 window.addEventListener('resize',()=>{if(!$('item-popover').hidden){if(hoverAnchor?.offer)positionInspection(hoverAnchor.el,true);else positionDetail(detailPinned||hover);}});
@@ -463,7 +485,7 @@ window.addEventListener('scroll',()=>{if(!$('item-popover').hidden){if(hoverAnch
 $('detail-close').addEventListener('click',closeDetail);
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')){if(reading){setReading(false);return;}if(pointer?.dragging)endPointer({pointerId:pointer.id},true);if(purchasePointer?.dragging)endPurchase({pointerId:purchasePointer.id},true);selected=null;closeDetail();renderBoards();}});
 function confirmAction(title,body,action){confirmation=action;$('confirm-title').textContent=title;$('confirm-text').textContent=body;$('confirm').showModal();}
-$('confirm').addEventListener('close',()=>{const fn=confirmation;confirmation=null;if($('confirm').returnValue==='ok')fn?.();else notify('已取消，貨款與物品皆未變更。');$('confirm').returnValue='';});
+$('confirm').addEventListener('close',()=>{const fn=confirmation;confirmation=null;if($('confirm').returnValue==='ok')fn?.();else notify('已取消，金錢與物品皆未變更。');$('confirm').returnValue='';});
 function applyResult(result){
   if(result.kind==='invalid'){notify(result.message,'error');return;}
   state=result.state;selected=null;closeDetail();inspectedOfferId=null;renderBoards();notify(result.message,result.kind==='inspection'?'error':'success');
@@ -476,9 +498,7 @@ $('sell').addEventListener('click',()=>{
 $('scene-primary').addEventListener('click',()=>{
   if(state.scene==='shop'){toolsOpen=false;applyResult(enterBay(state));return;}
   if(!state.packing){applyResult(setPacking(state,true));return;}
-  const left=used(state.boards.explore);
-  if(!left){applyResult(returnShip(state));return;}
-  confirmAction('確認返回船上？',left?'地圖仍有 '+left+' 件物品，離開後不保留。只有背包物品會帶回船上。':'將背包物品帶回船上；本張探索地圖不保留。',()=>applyResult(returnShip(state)));
+  applyResult(returnShip(state));
 });
 $('scene-secondary').addEventListener('click',()=>{toolsOpen=false;applyResult(state.scene==='shop'?enterLocation(state,'warehouse'):setPacking(state,false));});
 $('tool-toggle').addEventListener('click',()=>{toolsOpen=!toolsOpen;inspectedOfferId=null;renderShop();renderDetail();});
@@ -530,7 +550,7 @@ function showOfferInspection(id,kind,el,pinned){
   const data=offerData(id,kind);if(!data)return;
   const {p,instance,parcel}=data,popup=$('item-popover');
   hoverAnchor={el,offer:{id,kind}};offerPinned=pinned;
-  $('detail-id').textContent='';$('detail').className='details';$('unpack').hidden=true;
+  $('detail-id').textContent='';$('detail').className='details';$('unpack').hidden=true;$('transfer-item').hidden=true;
   $('detail').innerHTML='<div class="item-detail"><span class="detail-icon" aria-hidden="true">'+itemVisual(p)+'</span><div><h4 class="detail-item-title">'+esc(p.name)+(p.level?'<span class="detail-level">'+p.level+'</span>':'')+'</h4><p>'+esc(p.description)+'</p>'+(isRisky(instance)?flowTag(instance):'')+memoryDetails(instance)+'</div></div>';
   popup.classList.toggle('pinned',pinned);popup.hidden=false;positionInspection(el,true);
 }
@@ -549,7 +569,7 @@ $('purchase-strip').addEventListener('click',e=>{const btn=e.target.closest('[da
 function attachOfferInteractions(root,kind){
   const selector=kind==='tool'?'[data-tool-card]':'[data-offer-card]',idOf=card=>kind==='tool'?card.dataset.toolCard:card.dataset.offerCard;
   root.addEventListener('pointerover',e=>{const card=e.target.closest(selector);if(!card||e.pointerType==='touch'||pointer||purchasePointer)return;const id=idOf(card);if(reading){kind==='tool'?inspectTool(id):inspectOffer(id);return;}if(card!==hoverAnchor?.el){if(offerPinned)closeDetail();queueInspection(card,null,{id,kind});}});
-  root.addEventListener('pointerleave',()=>{clearTransient();});
+  root.addEventListener('pointerleave',()=>{if(reading)$('read-panel').hidden=true;else clearTransient();});
   root.addEventListener('focusin',e=>{const card=e.target.closest(selector);if(reading&&card){kind==='tool'?inspectTool(idOf(card)):inspectOffer(idOf(card));}});
   root.addEventListener('click',e=>{const card=e.target.closest(selector);if(card&&(performance.now()>=ignoreClickUntil||e.detail===0))chooseOffer(idOf(card),kind,card);});
   root.addEventListener('keydown',e=>{const card=e.target.closest(selector);if(card&&(e.key==='Enter'||e.key===' ')){e.preventDefault();chooseOffer(idOf(card),kind,card);}});
@@ -585,7 +605,7 @@ function endPurchase(e,cancel=false){
 }
 window.addEventListener('pointerup',e=>endPurchase(e));window.addEventListener('pointercancel',e=>endPurchase(e,true));
 $('read-toggle').addEventListener('click',()=>setReading(!reading));
-$('read-exit').addEventListener('click',()=>setReading(false));
+
 $('chat-toggle').addEventListener('click',()=>{const controls=$('chat-controls');controls.hidden=!controls.hidden;$('chat-toggle').setAttribute('aria-expanded',String(!controls.hidden));});
 $('chat-topics').addEventListener('click',e=>{const button=e.target.closest('[data-chat-topic]'),v=activeVisitor(state);if(!button||!v||reading)return;chatTopic=button.dataset.chatTopic;chatReply=v.chats[chatTopic]??'';$('chat-reply').textContent=chatReply;$('chat-reply').hidden=!chatReply;for(const b of $('chat-topics').children)b.setAttribute('aria-pressed',String(b.dataset.chatTopic===chatTopic));});
 $('accept-commission').addEventListener('click',()=>applyResult(acceptCommission(state)));
@@ -608,7 +628,7 @@ function requestAdvance(){
 $('recipes-open').addEventListener('click',()=>$('recipes-dialog').showModal());
 function refreshMenu(){
   $('save-error').textContent='';
-  try{const saved=loadSave(localStorage);$('save-summary').textContent='上次存檔：第 '+saved.state.day+' 日 · '+saved.state.cash+' 貨款 · '+(saved.state.mapId?maps[saved.state.mapId].name:'船上')+' · '+new Date(saved.savedAt).toLocaleString('zh-TW');$('load-game').disabled=false;}
+  try{const saved=loadSave(localStorage);$('save-summary').textContent='上次存檔：第 '+saved.state.day+' 日 · '+saved.state.cash+' 金錢 · '+(saved.state.mapId?maps[saved.state.mapId].name:'船上')+' · '+new Date(saved.savedAt).toLocaleString('zh-TW');$('load-game').disabled=false;}
   catch(e){$('save-summary').textContent=e.message;$('load-game').disabled=true;}
 }
 $('menu-open').addEventListener('click',()=>{if(reading||pointer?.dragging)return;refreshMenu();$('menu-dialog').showModal();});

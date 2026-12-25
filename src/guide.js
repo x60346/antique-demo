@@ -14,7 +14,7 @@ export function guideFor(s){
   }
   const inventory=[...s.boards.cabin.slots,...bag].filter(Boolean);
   if(s.visits===0&&!s.knownRecipes.includes('A2')&&inventory.filter(i=>i.itemId==='A1').length>=2)return {title:'第一步：整理古物',text:'把兩件小人偶合成地方人物組。將其中一件拖曳到另一件上。',target:'merge'};
-  if(!hasKnife(s)&&!s.visits)return {title:'準備探索工具',text:'到常設工具店買小刀，放入背包。貨款不足可領取替代小刀，也能直接探索私人貨倉。',target:'tool-toggle'};
+  if(!hasKnife(s)&&!s.visits)return {title:'準備探索工具',text:'到常設工具店買小刀，放入背包。金錢不足可領取替代小刀，也能直接探索私人貨倉。',target:'tool-toggle'};
   if(!bagHasKnife(s)&&hasKnife(s)&&!s.visits)return {title:'把小刀放進背包',text:'船艙的貨物不會跟著你前往探索。將小刀移至背包再出發。',target:'bag'};
   if(!s.visits)return {title:'前往漁灣',text:'帶小刀前往沿岸漁灣，尋找可販售的舊貨。私人貨倉也不需工具即可進入。',target:'scene-primary'};
   if(!s.sales&&activeVisitor(s)?.role==='賣家')return {title:'目前是賣家',text:'可查看對方帶來的商品；若要販售自己的貨物，按下一位來客尋找買家。',target:'next-visitor'};

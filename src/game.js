@@ -118,15 +118,27 @@ export function quoteBuy(state,boardId,itemId='knife',targetIndex=null){
   const price=cashPrice(state,itemId),slots=state.boards[boardId].slots,index=targetIndex??slots.indexOf(null);
   if(targetIndex!==null&&(!Number.isInteger(index)||index<0||index>=slots.length||slots[index]!==null))return invalid(state,'請放入空格。');
   if(!Number.isFinite(price))return invalid(state,'工具店沒有販售此物品。');
-  if(state.cash<price)return invalid(state,'貨款不足。');
+  if(state.cash<price)return invalid(state,'金錢不足。');
   if(index<0)return invalid(state,'指定棋盤已滿，請整理貨物或改選另一個棋盤。');
   return {kind:'buy-quote',price,boardId,index,itemId,instanceId:toolOfferInstance(state,itemId).instanceId,expectedCash:state.cash};
 }
 export function confirmBuy(state,quote){
   if(quote?.kind!=='buy-quote')return invalid(state,'沒有待確認的購入報價。');
   const fresh=quoteBuy(state,quote.boardId,quote.itemId,quote.index);
-  if(fresh.kind!=='buy-quote'||fresh.index!==quote.index||fresh.price!==quote.price||fresh.instanceId!==quote.instanceId||state.cash!==quote.expectedCash)return invalid(state,'貨款或庫存已改變，請重新報價。');
+  if(fresh.kind!=='buy-quote'||fresh.index!==quote.index||fresh.price!==quote.price||fresh.instanceId!==quote.instanceId||state.cash!==quote.expectedCash)return invalid(state,'金錢或庫存已改變，請重新報價。');
   const board=state.boards[quote.boardId],slots=[...board.slots];
   slots[quote.index]=toolOfferInstance(state,fresh.itemId);
-  return result({...state,cash:state.cash-quote.price,nextId:state.nextId+1,toolStock:{...state.toolStock,[fresh.itemId]:(state.toolStock?.[fresh.itemId]??0)+1},boards:{...state.boards,[quote.boardId]:{...board,slots}}},'buy',quote.price===0?'已領取基本工具補給。':'成交：購入'+items[quote.itemId].name+'，支付 '+quote.price+' 貨款。');
+  return result({...state,cash:state.cash-quote.price,nextId:state.nextId+1,toolStock:{...state.toolStock,[fresh.itemId]:(state.toolStock?.[fresh.itemId]??0)+1},boards:{...state.boards,[quote.boardId]:{...board,slots}}},'buy',quote.price===0?'已領取基本工具補給。':'成交：購入'+items[quote.itemId].name+'，支付 '+quote.price+' 金錢。');
+}
+
+// Quick transfer only occupies a genuine free slot. Never merge, swap or interact.
+export function quickTransfer(state,from){
+  const item=at(state,from);
+  if(!isVisible(state,from)||!item||item.locked)return invalid(state,'這件物品無法移動。');
+  const boardId=visibleBoards(state).find(id=>id!==from.boardId);
+  if(!boardId)return invalid(state,'沒有可移入的棋盤。');
+  const index=state.boards[boardId].slots.findIndex((i,index)=>!i&&!sceneCell(state,{boardId,index}));
+  if(index<0)return invalid(state,'另一個棋盤已滿。');
+  const outcome=gameDrop(state,from,{boardId,index});
+  return {...outcome,message:outcome.kind==='move'?'已移至'+state.boards[boardId].name+'。':outcome.message};
 }

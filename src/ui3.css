@@ -188,3 +188,25 @@ body.exploring[data-map="storage"]{background:linear-gradient(145deg,#d6cab5,#b6
  .exploring .header-right{flex-wrap:wrap;justify-content:flex-end}
  .exploring #explore-companion .companion-bubble{max-width:min(57vw,280px);font-size:13px!important}
 }
+/* Stable HUD dialogue and local memory bubbles. */
+.exploring #explore-companion .companion{position:relative;flex:none}
+.exploring #explore-companion .companion-bubble{position:absolute;order:0;left:auto;right:calc(100% + 10px);top:50%;bottom:auto;transform:translateY(-50%);width:clamp(175px,32vw,385px);max-width:calc(100vw - 180px);margin:0;z-index:45}
+@media(max-width:650px){.exploring #explore-companion .companion-bubble{top:calc(100% + 5px);right:auto;left:50%;transform:translateX(-50%);width:min(255px,65vw);max-width:none}.exploring #explore-companion .companion-bubble::after{top:-5px;right:50%;transform:rotate(-45deg)}}
+.inspect-area #read-panel{position:fixed;z-index:100;right:auto;bottom:auto;width:min(290px,calc(100vw - 20px));height:auto;min-height:0;max-height:none;overflow:visible;margin:0;padding:9px 12px;pointer-events:none;background:#342a49;border:1px solid #c5b8ea;border-radius:10px;box-shadow:0 3px 8px #25203970}
+.inspect-area #read-panel #read-text{margin:0;color:#fff9ff;font-size:15px;line-height:1.45;font-weight:500;overflow-wrap:anywhere}
+.reading .game-layout .board .grid .slot .level,.reading #trade .offer .offer-level{background:#403551!important;color:#fff!important;border:1px solid #d8c8f7!important;text-shadow:none}
+.reading #trade .offer .offer-name,.reading #trade .offer .offer-meta{color:#fff!important;background:#403551!important;text-shadow:none}
+.reading .game-layout .board .grid .slot.occupied{background:#4c486b!important}
+.reading .game-layout .board .grid .slot .icon,.reading #trade .offer .offer-icon{filter:none!important;opacity:1!important}
+.reading .slot.memory-seen::after{color:#fff;text-shadow:0 1px 2px #211632}
+#item-popover.pinned #transfer-item{pointer-events:auto;min-width:40px;padding:4px 10px}
+.commission-log{display:flex;align-items:center;gap:14px}
+#commission-log-item{width:76px;height:76px;display:grid;place-items:center;flex:none}
+#commission-log-item .game-art{width:70px;height:70px}
+.commission-log p{margin:5px 0;font-size:14px}
+#item-popover .memory-record{color:#413653;background:#ece4f5;border-color:#b4a2ca}
+#item-popover .memory-record p{color:#413653;line-height:1.45}
+.reading #trade .offer:hover,.reading #trade .offer:focus{filter:none!important}
+#item-popover.pinned .detail-actions:has(button:not([hidden])){display:flex;gap:6px}
+.reading.shop-scene #trade .offer:hover,.reading.shop-scene #trade .offer:focus,.reading.shop-scene #trade .offer:focus-visible{background:#51466e!important;border-color:#c5b8ea!important}
+.reading #trade .offer .offer-name{background:transparent!important}

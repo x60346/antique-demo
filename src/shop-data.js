@@ -18,7 +18,7 @@ const visitorTemplates=Object.freeze({
     visitVariants:[{}, {role:'賣家',dialogue:'今天我只帶貨來賣，等下次再收購。這回也有一包不可拆賣的貨物。',demand:'本次來訪只販售，不收購。',prices:{}}],
     stock:[
       [{id:'plate',itemId:'C1',price:6,profile:'plateReplica'},{id:'plate-old',itemId:'C1',price:6,profile:'plateOld'},{id:'card',itemId:'D1',price:3},{id:'parcel',itemId:'parcel',price:8,contents:['A1','C1','D1']}],
-      [{id:'coin',itemId:'F1',price:7,restrictions:['marseille']},{id:'plates',itemId:'C2',price:12},{id:'parcel',itemId:'parcel',price:9,contents:['B1','D1','D1']}]
+      [{id:'coin',itemId:'F1',price:7,restrictions:['marseille']},{id:'plates',itemId:'C2',price:12},{id:'parcel',itemId:'parcel',price:8,contents:['B1','D1','D1']}]
     ],
     chats:{'貨品來歷':'有幾箱是家族整理收藏時出售的，零散件和整包的來歷不同。','整包貨物':'我不拆開挑賣；買下整包才能打開，請先留好整理空間。','古物行情':'地方人偶、彩釉盤和明信片都有人找。盤底有時會仿造舊窯印，請留意磨痕。'}
   },
@@ -38,14 +38,14 @@ const visitorTemplates=Object.freeze({
     id:'artisan',name:'人偶工匠',icon:'🧑‍🎨',role:'買家',dialogue:'有普羅旺斯的人偶或模具嗎？舊工坊的作品我願意加價。',
     demand:'地方人偶、村落人偶組、模具與損壞的人偶；具有早期工坊印記者加價。',
     prices:{A1:5,A2:10,A3:21,damagedFigure:1,figureMold:10},preference:{items:['A1','A2','A3'],provenance:'普羅旺斯工坊',bonus:2},
-    stock:[[{id:'figure',itemId:'A1',profile:'figure',price:5},{id:'new-figure',itemId:'A1',profile:'figureNew',price:4}],[{id:'group',itemId:'A2',price:10},{id:'mold',itemId:'figureMold',price:7}]],
+    stock:[[{id:'figure',itemId:'A1',profile:'figure',price:5},{id:'new-figure',itemId:'A1',profile:'figureNew',price:5}],[{id:'group',itemId:'A2',price:10},{id:'mold',itemId:'figureMold',price:7}]],
     chats:{'工坊印記':'早期作品底座常有工匠的壓印；新製品也有價值，但我會依製作年代出價。','地方人偶':'兩件小人偶可整理為人物組；人物組與小漁船也能組成港口景象。'}
   },
   broker:{
     id:'broker',name:'港口仲介',icon:'🧑‍💼',role:'賣家',dialogue:'港口來往的收藏不少。貨運資料、船名、登錄標記，最好都留著。',
     demand:'古錢幣、港市印刷品、古港文物收藏組、船模與航海紀念品。',
     prices:{F1:10,F2:23,X2:29,D1:4,D2:9,B1:6,B2:11,B3:18,companyMedal:10,memorialPainting:9,bell:10,compass:9},
-    stock:[[{id:'legal-coin',itemId:'F1',profile:'coinDocumented',price:8},{id:'medal',itemId:'companyMedal',price:6}],[{id:'limited-coin',itemId:'F1',price:7,restrictions:['marseille']},{id:'book',itemId:'D2',price:9}]],
+    stock:[[{id:'legal-coin',itemId:'F1',profile:'coinDocumented',price:7},{id:'medal',itemId:'companyMedal',price:7}],[{id:'limited-coin',itemId:'F1',price:7,restrictions:['marseille']},{id:'book',itemId:'D2',price:9}]],
     chats:{'古馬賽錢幣':'古港銀幣有阿提蜜絲與獅子圖像。留有收藏登錄的貨與來源不明的貨不能混為一談。','古港收藏':'將錢幣與港市圖文冊一起整理，也是一種地方歷史收藏。','航海紀念品':'船公司紀念章與海難紀念畫，各有不同的航海故事。'}
   },
   collector:{

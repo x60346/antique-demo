@@ -2,7 +2,7 @@ import {at} from './engine.js';
 import {isVisible,visibleBoards,sceneCell,toolOfferInstance} from './game.js';
 import {visitOffers} from './shop.js';
 import {toolShop} from './game-data.js';
-import {failedMessage,sceneMemories} from './memory-data.js';
+import {failedMessage,sceneMemories,compactMemoryText} from './memory-data.js';
 
 export function readInventory(state,ref){
   if(!isVisible(state,ref))return {state,instance:null};
@@ -57,5 +57,5 @@ export function readVisibleMemories(state,{toolsOpen=false}={}){
 export function memoryText(instance){
   if(!instance?.memoryRead)return null;
   if(instance.memoryStatus==='failed'||!instance.memoryText)return failedMessage;
-  return instance.memoryText;
+  return compactMemoryText(instance.memoryText);
 }
