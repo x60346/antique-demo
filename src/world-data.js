@@ -5,6 +5,7 @@ export const newsData=Object.freeze([
   {id:'wind',start:2,end:3,category:'探索消息',title:'強風過後沿岸出現漂流物',body:'昨夜海風吹起浪湧，漁灣岸邊出現新的舊貨。漁民提醒留意漂流物。',effect:'第 2～3 日重訪沿岸漁灣時新增兩件散落物。',map:'bay',additions:{23:{itemId:'C1',restrictions:['marseille'],observation:'盤背黏有港區文物登錄記號。'},29:{itemId:'capBadge'}}},
   {id:'exhibit',start:2,end:3,category:'市場需求',title:'舊航海器具收藏展徵件',body:'商會與地方收藏家籌備航海器具展，正尋找船模、船鐘及指南針。',effect:'第 2～3 日收藏家對船模、船鐘、指南針收購價增加 3 貨款。',buyer:'collector',items:['B2','B3','bell','compass'],bonus:3},
   {id:'trade',start:2,end:null,category:'地方消息',title:'港口商會完成新貨運登記處',body:'新的貨運登記處開始運作，商家預期秋季交易回暖。',effect:'第 2 日起經濟與現代化程度各提高 5 點（試作）。',portDelta:{economy:5,modernization:5}},
+  {id:'coin-circulation',category:'交易後續',title:'港區古錢幣流通引起收藏界關注',body:'近日有一枚來源需查證的古馬賽錢幣轉手。收藏界重新談起古錢幣的來歷，商會也提醒交易時應保留原有登錄資料。',effect:'古錢幣交易後續消息。受限不等於贓物，本報導不額外改變治安或價格。'},
   {id:'crime',category:'查緝消息',title:'港區竊案增加，警方擴大古物查緝',body:'近期失竊通報增加，港區提醒商家詳查來源。警方將加強古物交易稽查。',effect:'治安低於 50 時於隔日刊登；若固定稽查尚未觸發，安排補充來客。'},
 ]);
 export const giftData=Object.freeze({

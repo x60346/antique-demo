@@ -8,19 +8,28 @@ export const flowStatus=inst=>inst?.stolen?'贓物':inst?.restrictions?.includes
 export const isRisky=inst=>flowStatus(inst)!=='普通';
 export const flowLabel=inst=>inst?.stolen&&inst.restrictions?.includes('marseille')?'贓物・受限':flowStatus(inst);
 export function initialWorld(){
-  return {port:{...portBase},news:newsData.filter(n=>n.start===1).map(n=>({id:n.id,day:1})),inspectionDone:false,inspectionCount:0,crimeReported:false,gifts:[],affection:0,outfit:null,roomCollection:[],shipCollection:[],knownRecipes:[],knownInteractions:[],giftRequest:null};
+  return {port:{...portBase},news:newsData.filter(n=>n.start===1).map(n=>({id:n.id,day:1})),inspectionDone:false,inspectionCount:0,crimeReported:false,pendingNews:[],gifts:[],affection:0,outfit:null,roomCollection:[],shipCollection:[],knownRecipes:[],knownInteractions:[],giftRequest:null};
 }
 export function adjustPort(state,delta){
   return {...state,port:Object.fromEntries(Object.entries(state.port).map(([k,v])=>[k,clamp(v+(delta[k]??0))]))};
 }
 export function updateWorldDay(state){
   const arrivals=newsData.filter(n=>n.start===state.day);
-  let next={...state,news:[...state.news,...arrivals.map(n=>({id:n.id,day:state.day}))]};
+  const due=state.pendingNews.filter(n=>n.day<=state.day);
+  let next={...state,pendingNews:state.pendingNews.filter(n=>n.day>state.day),news:[...state.news,...arrivals.map(n=>({id:n.id,day:state.day})),...due.map(n=>({...n,day:state.day}))]};
   for(const n of arrivals)if(n.portDelta)next=adjustPort(next,n.portDelta);
   if(next.port.security<50&&!next.crimeReported){
     next={...next,crimeReported:true,crimeDay:next.day,inspectionRepeatDay:next.inspectionDone?null:next.day,news:[...next.news,{id:'crime',day:next.day}]};
   }
   return next;
+}
+// Only a confirmed sale of a risky coin schedules this one-off fictional report.
+export function queueSaleNews(state,inst){
+  if(inst.itemId!=='F1'||!isRisky(inst)||[...state.news,...state.pendingNews].some(n=>n.id==='coin-circulation'))return state;
+  return {...state,pendingNews:[...state.pendingNews,{id:'coin-circulation',day:state.day+1}]};
+}
+export function pendingNewsCount(state){
+  return state.pendingNews.length+(state.port.security<50&&!state.crimeReported?1:0);
 }
 export const journal=state=>state.news.map(r=>({...newsData.find(n=>n.id===r.id),published:r.day})).filter(n=>n.id);
 export const activeNews=state=>journal(state).filter(n=>n.end==null||n.end>=state.day);
@@ -34,6 +43,19 @@ export function packingRequest(state){
   if(state.giftRequest)return state.giftRequest;
   const candidates=[...state.boards.bag.slots,...(state.boards.explore?.slots??[])].filter(i=>i&&giftData[i.itemId]&&!state.gifts.includes(i.itemId)&&!isRisky(i));
   return candidates.length?{itemId:candidates[0].itemId,instanceId:candidates[0].instanceId}:null;
+}
+// Re-resolve the exact item after every move, never assume its previous slot.
+export function packingGiftLocation(state){
+  if(!state.packing||!state.giftRequest)return null;
+  for(const boardId of ['bag','explore']){
+    const index=state.boards[boardId]?.slots.findIndex(i=>i?.instanceId===state.giftRequest.instanceId)??-1;
+    if(index>=0)return {boardId,index};
+  }
+  return null;
+}
+export function availableGifts(state){
+  if(state.scene!=='shop')return [];
+  return ['bag','cabin'].flatMap(boardId=>state.boards[boardId].slots.flatMap((i,index)=>eligibleGift(state,{boardId,index})?[{boardId,index,instanceId:i.instanceId,itemId:i.itemId}]:[]));
 }
 export function eligibleGift(state,ref){
   const i=['bag','cabin'].includes(ref?.boardId)?at(state,ref):null;

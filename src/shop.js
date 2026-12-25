@@ -1,6 +1,6 @@
 import {items} from './data.js';
 import {at,discard,makeInstance} from './engine.js';
-import {dayVisitors,updateWorldDay,isRisky,flowLabel,demandBonus,adjustPort} from './world.js';
+import {dayVisitors,updateWorldDay,isRisky,flowLabel,demandBonus,adjustPort,queueSaleNews,pendingNewsCount} from './world.js';
 import {maps} from './game-data.js';
 import {shopConfig,visitors,commission} from './shop-data.js';
 
@@ -78,8 +78,12 @@ export function confirmSale(state,quote){
     return result({...removed.state,inspectionDone:true,inspectionCount:state.inspectionCount+1},'inspection','便衣稽查：對方出示證件，確認該物品的流通狀態有問題。僅沒收當筆商品，未收款，其他貨物與貨款保留。');
   }
   if(fresh.risky&&activeVisitor(state).inspection)return invalid(state,'稽查已揭露，對方不再收購受限物品。');
-  const next={...removed.state,cash:state.cash+fresh.price,sales:state.sales+1};
-  return result(at(state,quote.ref).stolen?adjustPort(next,{security:-12}):next,'sale','成交：販售 '+items[fresh.itemId].name+'，取得 '+fresh.price+' 貨款。'+(at(state,quote.ref).stolen?' 港區治安下降。':''));
+  const inst=at(state,quote.ref);
+  let next={...removed.state,cash:state.cash+fresh.price,sales:state.sales+1};
+  if(inst.stolen)next=adjustPort(next,{security:-12});
+  next=queueSaleNews(next,inst);
+  const newsNotice=pendingNewsCount(next)>pendingNewsCount(state)?' 有交易後續消息將在再次營業（第 '+(state.day+1)+' 日）刊登。':'';
+  return result(next,'sale','成交：販售 '+items[fresh.itemId].name+'，取得 '+fresh.price+' 貨款。'+(inst.stolen?' 港區治安下降。':'')+newsNotice);
 
 }
 export function acceptCommission(state){

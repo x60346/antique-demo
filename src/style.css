@@ -115,3 +115,19 @@ body.reading{--sand:#e0d2ff;--muted:#bbb7d7;--border:#655d85;--green:#c9ccff;--r
 .world-dialog .display-object{color:#45351f}
 .jar-display{font-size:2.1rem;line-height:1.5}
 .offer .flow-tag{display:inline-block;width:max-content;margin:.1rem 0}
+
+/* Stage 6 feedback fixes: visible gift entry and exact-instance packing cue. */
+.companion-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-left:auto;align-items:center}
+.companion-actions button{margin-left:0}
+.companion>div:nth-child(2){flex:1;min-width:10rem}
+#news-pending{margin:.8rem 0;padding:.75rem;border:1px solid #ad8753;background:#e9d8ae;color:#48351d;border-radius:5px;line-height:1.5}
+#gift-options{display:grid;gap:.6rem}
+.gift-option{display:flex;text-align:left;align-items:center;gap:.8rem;background:#fff8e9;color:#3c382c;border:1px solid #ad9c79;border-radius:6px;padding:.8rem;font-size:1rem}
+.gift-option:hover{background:#eadcbd}.gift-option-icon{font-size:1.8rem}.gift-option small{display:block;color:#615440;margin-top:.2rem}.gift-option-action{margin-left:auto;color:#5f4b29}
+.slot.gift-wanted,.board[data-board="explore"] .slot.gift-wanted{border:3px solid #ffcf66!important;box-shadow:inset 0 0 0 2px #7d5529,0 0 9px #ffcb66;outline:2px solid #fff0b0;outline-offset:-3px}
+.slot.gift-packed,.board[data-board="bag"] .slot.gift-packed{border:3px solid #a9e3aa!important;box-shadow:inset 0 0 0 2px #385f3b;outline:2px solid #d4f4c6;outline-offset:-3px}
+.slot.gift-wanted .gift-marker,.slot.gift-packed .gift-marker{position:absolute;bottom:0;left:0;right:0;font-size:clamp(9px,1vw,12px);font-weight:800;line-height:1.2;padding:2px 0;background:#f4ca66;color:#402e15;pointer-events:none}
+.slot.gift-packed .gift-marker{background:#a9e3aa;color:#213c2a}
+.slot.gift-wanted .name,.slot.gift-packed .name{margin-bottom:10px}
+@media(prefers-reduced-motion:no-preference){.slot.gift-wanted{animation:gift-glow 1.7s ease-in-out infinite alternate}@keyframes gift-glow{from{box-shadow:inset 0 0 0 2px #7d5529,0 0 3px #ffcb66}to{box-shadow:inset 0 0 0 2px #7d5529,0 0 12px 3px #ffd76a}}}
+@media(max-width:520px){.companion-actions{width:100%;margin-left:0}.companion-actions button{flex:1}.gift-marker{letter-spacing:-.05em}}

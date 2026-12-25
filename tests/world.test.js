@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {newGame,enterBay,enterLocation,gameDrop,setPacking,returnShip,quoteBuy,confirmBuy,quoteSale,confirmSale} from '../src/game.js';
 import {at,makeInstance,used} from '../src/engine.js';
 import {activeVisitor,nextVisitor,closeShop,openShop,visitOffers,quoteOffer,confirmOffer,acceptCommission,quoteCommission,confirmCommission} from '../src/shop.js';
-import {journal,flowStatus,flowLabel,dayVisitors,quoteGift,confirmGift,currentHint,eligibleGift} from '../src/world.js';
+import {journal,flowStatus,flowLabel,dayVisitors,quoteGift,confirmGift,currentHint,eligibleGift,packingGiftLocation,availableGifts,pendingNewsCount} from '../src/world.js';
 const b=index=>({boardId:'bag',index}),c=index=>({boardId:'cabin',index}),e=index=>({boardId:'explore',index});
 const day=s=>openShop(closeShop(s).state).state;
 const visitor=(s,id)=>{while(activeVisitor(s)&&activeVisitor(s).id!==id)s=nextVisitor(s).state;assert.equal(activeVisitor(s)?.id,id);return s;};
@@ -90,4 +90,42 @@ test('after fixed inspection has confiscated once, crime news does not add secon
   let s=visitor(day(newGame()),'inspector');s.boards.bag.slots[0]=makeInstance('F1','restricted',{restrictions:['marseille']});
   s=confirmSale(s,quoteSale(s,b(0))).state;s={...s,port:{...s.port,security:48}};
   s=day(s);assert.ok(journal(s).some(n=>n.id==='crime'));assert.ok(!dayVisitors(s).includes('inspector'));
+});
+
+test('packing location follows the exact requested item from map to bag, across swaps and removal',()=>{
+  let s=setPacking(enterBay(knife(newGame())).state,true).state;
+  assert.deepEqual(packingGiftLocation(s),e(6));const id=s.giftRequest.instanceId;
+  s=gameDrop(s,e(6),b(1)).state;assert.deepEqual(packingGiftLocation(s),b(1));
+  s=gameDrop(s,b(1),b(3)).state;assert.deepEqual(packingGiftLocation(s),b(3));assert.equal(at(s,b(3)).instanceId,id);
+  s=gameDrop(s,b(3),e(7)).state;assert.deepEqual(packingGiftLocation(s),e(7));
+  s=returnShip(s).state;assert.equal(packingGiftLocation(s),null);
+});
+test('packing already-held badge identifies bag location; ship gift chooser includes eligible individual only',()=>{
+  let s=day(knife(newGame()));s=enterBay(s).state;s=gameDrop(s,e(29),b(1)).state;
+  s=setPacking(s,true).state;assert.equal(s.giftRequest.itemId,'capBadge');assert.deepEqual(packingGiftLocation(s),b(1));
+  assert.deepEqual(availableGifts(s),[]);
+  s=returnShip(s).state;s.boards.cabin.slots[3]=makeInstance('X1','room');s.boards.cabin.slots[4]=makeInstance('capBadge','risk',{stolen:true});
+  assert.deepEqual(availableGifts(s).map(x=>[x.boardId,x.index,x.itemId]),[['bag',1,'capBadge'],['cabin',3,'X1']]);
+  const q=quoteGift(s,b(1));assert.equal(q.outfit,undefined);assert.equal(availableGifts(s).length,2);
+  s=confirmGift(s,q).state;assert.deepEqual(availableGifts(s).map(x=>x.itemId),['X1']);
+});
+test('restricted coin confirmed sale queues one report with no false stolen penalty, published only next day',()=>{
+  let s=visitor(day(newGame()),'secondhand'),o=visitOffers(s).find(o=>o.id==='coin');
+  s=confirmOffer(s,quoteOffer(s,o.offerId,'bag')).state;s=visitor(s,'proxy');
+  const q=quoteSale(s,b(0));assert.equal(pendingNewsCount(s),0);assert.equal(journal(s).some(n=>n.id==='coin-circulation'),false);
+  const result=confirmSale(s,q);s=result.state;assert.match(result.message,/再次營業/);assert.equal(s.port.security,60);
+  assert.equal(pendingNewsCount(s),1);assert.equal(journal(s).some(n=>n.id==='coin-circulation'),false);
+  assert.equal(confirmSale(s,q).state,s);
+  s.boards.bag.slots[1]=makeInstance('F1','second',{restrictions:['marseille']});s=confirmSale(s,quoteSale(s,b(1))).state;
+  assert.equal(pendingNewsCount(s),1);s=closeShop(s).state;assert.equal(pendingNewsCount(s),1);
+  s=openShop(s).state;assert.equal(pendingNewsCount(s),0);assert.equal(journal(s).find(n=>n.id==='coin-circulation').published,3);
+  s=day(s);assert.equal(journal(s).filter(n=>n.id==='coin-circulation').length,1);
+});
+test('stolen coin queues both transaction and threshold news; confiscated or ordinary coin does not schedule',()=>{
+  let s=visitor(day(newGame()),'proxy');s.boards.bag.slots[0]=makeInstance('F1','stolen',{stolen:true});
+  s=confirmSale(s,quoteSale(s,b(0))).state;assert.equal(s.port.security,48);assert.equal(pendingNewsCount(s),2);
+  s=day(s);assert.equal(journal(s).find(n=>n.id==='coin-circulation').published,3);assert.equal(journal(s).find(n=>n.id==='crime').published,3);
+  let n=visitor(day(newGame()),'inspector');n.boards.bag.slots[0]=makeInstance('F1','confiscate',{restrictions:['marseille']});
+  n=confirmSale(n,quoteSale(n,b(0))).state;assert.equal(pendingNewsCount(n),0);
+  n.boards.bag.slots[0]=makeInstance('F1','normal');n=confirmSale(n,quoteSale(n,b(0))).state;assert.equal(pendingNewsCount(n),0);
 });

@@ -7,7 +7,7 @@ import {commission} from './shop-data.js';
 import {activeVisitor,visitOffers,sourceName,nextVisitor,closeShop,openShop,quoteOffer,confirmOffer,acceptCommission,quoteCommission,confirmCommission,quoteUnpack,confirmUnpack} from './shop.js';
 
 import {readInventory,readOffer,readToolOffer,readScene,memoryText} from './memory.js';
-import {journal,flowLabel,isRisky,dayVisitors,currentHint,eligibleGift,quoteGift,confirmGift} from './world.js';
+import {journal,flowLabel,isRisky,dayVisitors,currentHint,eligibleGift,quoteGift,confirmGift,packingGiftLocation,availableGifts,pendingNewsCount} from './world.js';
 import {sceneMemories} from './memory-data.js';
 
 const $=id=>document.getElementById(id);
@@ -60,7 +60,7 @@ function inspectTool(){
 function lockReadingControls(){
   // Retain the original disabled state of every control, while still allowing
   // focus/hover/taps on the boards and non-inventory offer cards.
-  const selector='.scene-actions button:not(#read-toggle), #trade button, #trade select:not(#product), .detail-actions button, #hint, #collection';
+  const selector='.scene-actions button:not(#read-toggle), #trade button, #trade select:not(#product), .detail-actions button, #hint, #collection, #gift-open, #gift-locate';
   for(const el of document.querySelectorAll(selector)){
     if(reading){if(!el.disabled){el.dataset.readPaused='1';el.disabled=true;}}
     else if(el.dataset.readPaused){el.disabled=false;delete el.dataset.readPaused;}
@@ -152,10 +152,22 @@ function renderContext(){
 }
 function renderWorld(){
   $('port-values').textContent='治安 '+state.port.security+'｜經濟 '+state.port.economy+'｜現代化 '+state.port.modernization;
-  $('port-update').textContent='第 '+state.day+' 日｜'+journal(state).filter(n=>n.published===state.day).length+' 則新報導';
+  const pending=pendingNewsCount(state);
+  $('port-update').textContent='第 '+state.day+' 日｜'+journal(state).filter(n=>n.published===state.day).length+' 則新報導'+(pending?'｜'+pending+' 則待隔日刊登':'');
+  $('newspaper').textContent=pending?'📰 晚星日報（有待刊消息）':'📰 晚星日報';
   $('collection').hidden=state.scene!=='shop';
   const request=state.packing&&state.giftRequest;
-  $('companion-message').textContent=request?'「欸，那個'+items[request.itemId].name+'！可以帶回船上給我嗎？」（仍需放進背包，回船再決定。）':'有什麼要我看看嗎？';
+  const loc=packingGiftLocation(state),gifts=availableGifts(state),onShip=state.scene==='shop';
+  $('gift-open').hidden=!onShip;
+  $('gift-open').textContent='送給罐罐'+(gifts.length?'（'+gifts.length+' 件可送）':'');
+  $('gift-locate').hidden=!loc;
+  $('gift-locate').textContent=loc?.boardId==='bag'?'查看背包物品':'查看地圖物品';
+  const itemName=request?items[request.itemId].name:'';
+  $('companion-message').textContent=request
+    ?loc?.boardId==='bag'?'「'+itemName+'已經在背包啦！回船再決定要不要送我。」（已打包）'
+    :loc?.boardId==='explore'?'「欸，那個'+itemName+'！可以帶回船上給我嗎？」（金色高亮處，尚未打包）'
+    :'「那件'+itemName+'已不在這裡了，這次就算了。」'
+    :onShip&&gifts.length?'「有東西要送我嗎？」點選「送給罐罐」就能挑選。':onShip?'有東西要送我嗎？':'有什麼要我看看嗎？';
   $('hint').hidden=!!request;
   $('recipes').innerHTML=recipes.map(r=>{
     const known=r.type!=='cross'||state.knownRecipes.includes(r.output);
@@ -165,13 +177,33 @@ function renderWorld(){
 function renderNews(){
   const issue=Number($('news-issue').value);
   const list=journal(state).filter(n=>n.published===issue);
-  $('news-articles').innerHTML=list.map(n=>`<article class="news-article"><small>${esc(n.category)} · ${n.end==null?'持續':'至第 '+n.end+' 日'} · ${n.end!=null&&n.end<state.day?'已結束':'有效'}</small><h3>${esc(n.title)}</h3><p>${esc(n.body)}</p><p class="news-effect">${esc(n.effect)}</p></article>`).join('')||'<p>本日沒有新報導；可回查以往期數。</p>';
+  const pending=pendingNewsCount(state);
+  $('news-pending').hidden=issue!==state.day||!pending;
+  $('news-pending').textContent='本日有 '+pending+' 則交易後續消息等待刊登。結束營業後再次營業，即可閱讀第 '+(state.day+1)+' 日的新報導。';
+  $('news-articles').innerHTML=list.map(n=>`<article class="news-article"><small>${esc(n.category)} · ${n.category==='交易後續'?'後續消息':n.end==null?'持續':'至第 '+n.end+' 日'} · ${n.category==='交易後續'?'已刊登':n.end!=null&&n.end<state.day?'已結束':'有效'}</small><h3>${esc(n.title)}</h3><p>${esc(n.body)}</p><p class="news-effect">${esc(n.effect)}</p></article>`).join('')||'<p>本日沒有新報導；可回查以往期數。</p>';
 }
 $('newspaper').addEventListener('click',()=>{
   $('news-issue').innerHTML=Array.from({length:state.day},(_,i)=>'<option value="'+(i+1)+'">第 '+(i+1)+' 日'+(i+1===state.day?'（本日）':'')+'</option>').reverse().join('');
   renderNews();$('news-dialog').showModal();
 });
 $('news-issue').addEventListener('change',renderNews);
+function openGiftChooser(){
+  if(reading||state.scene!=='shop')return;
+  const list=availableGifts(state);
+  $('gift-options').innerHTML=list.map(r=>'<button class="gift-option" data-gift-board="'+r.boardId+'" data-gift-index="'+r.index+'"><span class="gift-option-icon">'+items[r.itemId].icon+'</span><span><strong>'+esc(items[r.itemId].name)+'</strong><small>'+esc(label(r))+'</small></span><span class="gift-option-action">選擇</span></button>').join('')||'<p>目前船艙及背包沒有罐罐可收的贈禮。探索時留意罐罐感興趣的物品；同品項已送過的話，就可以留存或販售。</p>';
+  $('gift-dialog').showModal();
+}
+$('gift-open').addEventListener('click',openGiftChooser);
+$('collection-gift').addEventListener('click',()=>{$('collection-dialog').close();openGiftChooser();});
+$('gift-options').addEventListener('click',e=>{
+  const el=e.target.closest('[data-gift-board]');if(!el)return;
+  const ref={boardId:el.dataset.giftBoard,index:Number(el.dataset.giftIndex)};
+  $('gift-dialog').close();requestGift(ref);
+});
+$('gift-locate').addEventListener('click',()=>{
+  const loc=packingGiftLocation(state),el=slotEl(loc);if(!el)return;
+  el.scrollIntoView({block:'center',behavior:'smooth'});el.focus({preventScroll:true});
+});
 $('collection').addEventListener('click',()=>{
   const room=state.roomCollection.map(c=>'<article class="display-object"><span>'+items[c.itemId].icon+'</span><strong>'+esc(c.name)+'</strong></article>').join('');
   const ship=state.shipCollection.map(c=>'<details class="display-object"><summary>'+esc(c.icon)+' '+esc(c.name)+'</summary><p>'+esc(c.note)+'</p></details>').join('');
@@ -190,6 +222,7 @@ $('hint').addEventListener('click',()=>{
 function renderBoards(){
   renderContext();
   $('boards').classList.toggle('exploring',state.scene==='explore');
+  const requested=packingGiftLocation(state);
   $('boards').innerHTML=visibleBoards(state).map(id=>state.boards[id]).map(board=>`
     <section class="board" data-board="${board.id}" data-theme="${board.id==='explore'?currentMap(state)?.theme:''}" aria-label="${board.name}棋盤">
       <div class="board-head"><h3>${board.name}${board.id==='explore'?'地圖':'棋盤'}</h3><span class="count">${board.id==='explore'?used(board)+' 件散落物':used(board)+' / '+board.slots.length+' 格'}</span></div>
@@ -202,8 +235,9 @@ function renderBoards(){
           return `<button class="slot scenery ${kind} ${cell.spent?'spent':''}" data-board-id="${board.id}" data-index="${i}" title="${cell.description??cell.name}" aria-label="${cell.name}，${sub}"><span class="level">${sub}</span><span class="icon" aria-hidden="true">${cell.icon}</span><span class="name">${cell.name}</span></button>`;
         }
         if(!p)return `<button class="slot empty" data-board-id="${board.id}" data-index="${i}" aria-label="${label(ref)}，空格"><span class="number">${i+1}</span></button>`;
+        const wanted=same(requested,ref),giftState=wanted?(board.id==='bag'?'已打包':'罐罐想要'):'';
         const lvl=p.level?'Lv.'+p.level:p.tool?'工具':p.junk?'垃圾':p.id==='parcel'?'整包':'指定';
-        return `<button class="slot occupied ${p.junk?'junk':''} ${p.tool?'tool':''} ${chosen?'selected':''} ${inst.memoryRead?'memory-seen':''} ${isRisky(inst)?'risk-slot':''}" data-board-id="${board.id}" data-index="${i}" data-item-id="${p.id}" data-instance-id="${inst.instanceId}" title="${p.name} · ${lvl}｜${p.description}" aria-label="${label(ref)}，${p.name}，${lvl}${isRisky(inst)?'，'+flowLabel(inst):''}" aria-pressed="${chosen}"><span class="level">${lvl}</span>${isRisky(inst)?'<span class="risk-dot" title="'+flowLabel(inst)+'">!</span>':''}${ordinaryTerminal(p.id)?'<span class="terminal" aria-label="普通合成終點">◆</span>':''}<span class="icon" aria-hidden="true">${p.icon}</span><span class="name">${p.name}</span></button>`;
+        return `<button class="slot occupied ${p.junk?'junk':''} ${p.tool?'tool':''} ${chosen?'selected':''} ${inst.memoryRead?'memory-seen':''} ${isRisky(inst)?'risk-slot':''} ${wanted?(board.id==='bag'?'gift-packed':'gift-wanted'):''}" data-board-id="${board.id}" data-index="${i}" data-item-id="${p.id}" data-instance-id="${inst.instanceId}" title="${p.name} · ${lvl}｜${p.description}" aria-label="${label(ref)}，${p.name}，${lvl}${isRisky(inst)?'，'+flowLabel(inst):''}${wanted?'，'+giftState:''}" aria-pressed="${chosen}"><span class="level">${lvl}</span>${isRisky(inst)?'<span class="risk-dot" title="'+flowLabel(inst)+'">!</span>':''}${ordinaryTerminal(p.id)?'<span class="terminal" aria-label="普通合成終點">◆</span>':''}<span class="icon" aria-hidden="true">${p.icon}</span><span class="name">${p.name}</span>${wanted?'<span class="gift-marker">'+giftState+'</span>':''}</button>`;
       }).join('')}</div>
     </section>`).join('');
   renderDetail();
@@ -311,7 +345,7 @@ window.addEventListener('pointerup',e=>endPointer(e));
 window.addEventListener('pointercancel',e=>endPointer(e,true));
 boardRoot.addEventListener('click',e=>{if(performance.now()<ignoreClickUntil&&e.detail!==0)return;activate(coords(e.target));});
 $('clear').addEventListener('click',()=>{selected=null;hover=null;renderBoards();notify('已取消選取。');});
-window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('confirm').open&&!$('news-dialog').open&&!$('collection-dialog').open){if(reading){setReading(false);return;}if(pointer?.dragging)endPointer({pointerId:pointer.id},true);selected=null;hover=null;renderBoards();notify('已取消選取。');}});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('confirm').open&&!$('news-dialog').open&&!$('collection-dialog').open&&!$('gift-dialog').open){if(reading){setReading(false);return;}if(pointer?.dragging)endPointer({pointerId:pointer.id},true);selected=null;hover=null;renderBoards();notify('已取消選取。');}});
 function confirmAction(title,body,action){confirmation=action;$('confirm-title').textContent=title;$('confirm-text').textContent=body;$('confirm').showModal();}
 $('confirm').addEventListener('close',()=>{const fn=confirmation;confirmation=null;if($('confirm').returnValue==='ok')fn?.();else notify('已取消，貨款與物品皆未變更。');$('confirm').returnValue='';});
 $('discard').addEventListener('click',()=>{
@@ -374,11 +408,12 @@ $('deliver-commission').addEventListener('click',()=>{
   if(quote.kind!=='commission-quote'){notify(quote.message,'error');return;}
   confirmAction('交付指定船模？','交付後移除該件船模，獲得 '+quote.price+' 貨款。',()=>applyResult(confirmCommission(state,quote)));
 });
-$('gift').addEventListener('click',()=>{
-  const quote=quoteGift(state,selected);
+function requestGift(ref){
+  const quote=quoteGift(state,ref);
   if(quote.kind!=='gift-quote'){notify(quote.message,'error');return;}
   confirmAction('送給罐罐 '+items[quote.itemId].name+'？','送出後會移除該件物品，不再是可交易庫存。',()=>applyResult(confirmGift(state,quote)));
-});
+}
+$('gift').addEventListener('click',()=>requestGift(selected));
 $('unpack').addEventListener('click',()=>{
   const quote=quoteUnpack(state,selected);
   if(quote.kind!=='unpack-quote'){notify(quote.message,'error');return;}
