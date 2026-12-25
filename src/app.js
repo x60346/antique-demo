@@ -6,7 +6,7 @@ import {newGame,visibleBoards,sceneCell,gameDrop,inspectGameDrop,gameDiscard,ent
 import {commission} from './shop-data.js';
 import {activeVisitor,visitOffers,sourceName,nextVisitor,closeShop,openShop,quoteOffer,confirmOffer,acceptCommission,quoteCommission,confirmCommission,quoteUnpack,confirmUnpack} from './shop.js';
 
-import {readInventory,readOffer,readToolOffer,readScene,memoryText} from './memory.js';
+import {readInventory,readOffer,readToolOffer,readScene,readVisibleMemories,memoryText} from './memory.js';
 import {journal,flowLabel,isRisky,dayVisitors,currentHint,eligibleGift,quoteGift,confirmGift,packingGiftLocation,availableGifts,pendingNewsCount} from './world.js';
 import {sceneMemories} from './memory-data.js';
 
@@ -71,25 +71,25 @@ function setReading(value){
   // Clear old pause flags before regenerating controls so normal disabled states
   // (sold stock, missing selection, etc.) are recomputed, not accidentally revived.
   if(!value){reading=false;lockReadingControls();}
-  else {reading=true;lastRead=null;}
+  else {reading=true;lastRead=null;state=readVisibleMemories(state,{toolsOpen});}
   selected=null;hover=null;
   document.body.classList.toggle('reading',reading);
   $('read-panel').hidden=!reading;$('read-toggle').setAttribute('aria-pressed',String(reading));
   $('read-toggle').textContent=reading?'退出讀取模式':'讀取模式';
   if(reading){
-    $('read-title').textContent='選擇要讀取的物品';
-    $('read-text').textContent='移到物品上，或點選物品，即可看見記憶。';
+    $('read-title').textContent='目前場景已讀取';
+    $('read-text').textContent='已記錄目前場景所有可讀取物品的結果。移到物品上，或點選物品，即可查看記憶。';
     $('read-note').textContent='讀取期間暫停整理、交易與探索操作。記憶只是片段，退出後可比對線索。';
   }else if(lastRead?.kind==='board')hover=lastRead.ref;
   renderBoards();lockReadingControls();
-  notify(reading?'記憶視界已開啟。':'返回普通模式，已讀取的片段保留在物品說明。');
+  notify(reading?'記憶視界已開啟，當前場景的記憶已記錄。':'返回普通模式，已讀取的片段保留在物品說明。');
 }
 function renderShopProduct(){
   const product=$('product').value,price=cashPrice(state,product);
   $('buy-description').textContent=price===0?'缺少小刀且貨款不足，可免費領取一把替代工具。':items[product].name+' · '+price+' 貨款（工具不耗損）';
   $('buy').textContent=price===0?'領取替代小刀':'購入';
   const inst=toolOfferInstance(state,product);
-  $('tool-item').innerHTML=inst?'<strong>'+items[product].icon+' '+items[product].name+'</strong><p>'+items[product].description+'</p>'+(!reading?memoryDetails(inst):'<p>移到此處或點選讀取這件工具。</p>'):'';
+  $('tool-item').innerHTML=inst?'<strong>'+items[product].icon+' '+items[product].name+'</strong><p>'+items[product].description+'</p>'+(!reading?memoryDetails(inst):'<p>移到此處或點選查看這件工具的記憶。</p>'):'';
 
 }
 function renderShop(){
@@ -232,7 +232,7 @@ function renderBoards(){
         if(cell){
           const kind=cell.kind==='terrain'?cell.type:cell.kind==='entrance'?'entrance':'object';
           const sub=cell.kind==='entrance'?'入口':cell.kind==='object'?(cell.spent?'已處理':items[cell.tool].name):'地形';
-          return `<button class="slot scenery ${kind} ${cell.spent?'spent':''}" data-board-id="${board.id}" data-index="${i}" title="${cell.description??cell.name}" aria-label="${cell.name}，${sub}"><span class="level">${sub}</span><span class="icon" aria-hidden="true">${cell.icon}</span><span class="name">${cell.name}</span></button>`;
+          return `<button class="slot scenery ${kind} ${cell.spent?'spent':''} ${cell.id&&state.mapObjects?.[cell.id]?.memoryRead?'memory-seen':''}" data-board-id="${board.id}" data-index="${i}" title="${cell.description??cell.name}" aria-label="${cell.name}，${sub}"><span class="level">${sub}</span><span class="icon" aria-hidden="true">${cell.icon}</span><span class="name">${cell.name}</span></button>`;
         }
         if(!p)return `<button class="slot empty" data-board-id="${board.id}" data-index="${i}" aria-label="${label(ref)}，空格"><span class="number">${i+1}</span></button>`;
         const wanted=same(requested,ref),giftState=wanted?(board.id==='bag'?'已打包':'罐罐想要'):'';

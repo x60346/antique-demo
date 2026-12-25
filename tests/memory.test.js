@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {at,used} from '../src/engine.js';
 import {newGame,gameDrop,enterBay,enterLocation,advanceMap,quoteBuy,confirmBuy,setPacking,returnShip,quoteSale,confirmSale} from '../src/game.js';
 import {visitOffers,nextVisitor,closeShop,openShop,quoteOffer,confirmOffer,quoteUnpack,confirmUnpack} from '../src/shop.js';
-import {readInventory,readOffer,readScene,memoryText} from '../src/memory.js';
+import {readInventory,readOffer,readScene,readVisibleMemories,memoryText} from '../src/memory.js';
 const r=(boardId,index)=>({boardId,index}),c=i=>r('cabin',i),b=i=>r('bag',i),e=i=>r('explore',i);
 const dealer=s=>nextVisitor(s).state;
 const offer=(s,id)=>visitOffers(s).find(x=>x.id===id);
@@ -88,4 +88,39 @@ test('basic tool display is a fixed individual, reading persists into purchase a
   const before=first.instance;assert.deepEqual(readToolOffer(s,'knife').instance,before);
   s=buy(s,'knife');assert.deepEqual(at(s,b(0)),before);
   const next=readToolOffer(s,'knife');assert.notEqual(next.instance.instanceId,before.instanceId);assert.equal(next.state.cash,4);
+});
+
+
+test('entering memory mode instantly records all visible board individuals and current unsold offers',()=>{
+  let s=dealer(newGame());const before=s;
+  s=readVisibleMemories(s);
+  assert.equal(s.cash,before.cash);assert.equal(at(before,c(0)).memoryRead,false);
+  for(const inst of s.boards.cabin.slots.filter(Boolean))assert.equal(inst.memoryRead,true);
+  assert.match(memoryText(at(s,c(1))),/看不見/);
+  assert.ok(visitOffers(s).every(o=>o.instance.memoryRead));
+  assert.equal(offer(s,'parcel').instance.memoryStatus,'partial');
+  assert.equal(readVisibleMemories(s),s);
+  assert.deepEqual(s.toolReads,{});
+  s=confirmOffer(s,quoteOffer(s,offer(s,'plate').offerId,'bag')).state;
+  assert.equal(at(s,b(0)).memoryRead,true);
+});
+test('bulk reading in exploration covers visible objects but not hidden cabin, unseen map or dark display',()=>{
+  let s=buy(newGame(),'match');s=enterLocation(s,'warehouse').state;
+  s=readVisibleMemories(s);
+  assert.ok(s.boards.explore.slots.filter(Boolean).every(i=>i.memoryRead));
+  assert.equal(at(s,b(0)).memoryRead,true);assert.equal(at(s,c(0)).memoryRead,false);
+  assert.equal(s.mapObjects.bundle.memoryRead,true);assert.equal(s.mapObjects.lamp.memoryRead,true);
+  assert.equal(s.mapObjects['dusty-plate'].memoryRead,undefined);
+  assert.deepEqual(s.offerReads,{});
+  s=gameDrop(s,b(0),e(27)).state;
+  s=readVisibleMemories(s);assert.equal(s.mapObjects['dusty-plate'].memoryRead,true);
+  assert.equal(readVisibleMemories(s),s);
+});
+test('bulk reading at the tool shop reads available stock but not the hidden visitor offers',()=>{
+  let s=readVisibleMemories(newGame(),{toolsOpen:true});
+  assert.equal(Object.keys(s.toolReads).length,6);
+  assert.deepEqual(s.offerReads,{});
+  assert.ok(s.boards.cabin.slots.filter(Boolean).every(i=>i.memoryRead));
+  s=buy(s,'knife');assert.equal(at(s,b(0)).memoryRead,true);
+  s=readVisibleMemories(s,{toolsOpen:true});assert.equal(s.toolReads['tool:knife:1'],true);
 });

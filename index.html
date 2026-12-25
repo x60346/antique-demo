@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#172e35"><title>古物走私商｜馬賽試玩</title><link rel="stylesheet" href="./src/style.css"></head>
 <body>
-<header class="top"><div class="brand"><span class="brand-mark" aria-hidden="true">⚓</span><div><h1>古物走私商</h1><p>馬賽 · 開店與探索</p></div></div><div class="header-right"><div class="cash-block"><span>貨款</span><strong id="cash">10</strong></div><span class="version">階段 7 / v0.7.0</span></div></header>
+<header class="top"><div class="brand"><span class="brand-mark" aria-hidden="true">⚓</span><div><h1>古物走私商</h1><p>馬賽 · 開店與探索</p></div></div><div class="header-right"><div class="cash-block"><span>貨款</span><strong id="cash">10</strong></div><span class="version">階段 7 / v0.7.1</span></div></header>
 <main>
   <div class="toolbar"><div><h2 id="scene-title">開店</h2><p id="scene-hint">拖曳物品至另一格，或點選物品後再點選目的格。</p></div><div class="buttons scene-actions"><button id="read-toggle" class="read-toggle" aria-pressed="false">讀取模式</button><button id="scene-secondary" class="secondary">前往私人貨倉</button><button id="next-map" class="secondary" hidden>前往下一張地圖</button><button id="scene-primary" class="primary">前往沿岸漁灣</button></div></div>
   <section class="world-bar panel" aria-label="港口與旅程">
@@ -10,8 +10,8 @@
     <div class="buttons"><button class="secondary" id="newspaper">📰 晚星日報</button><button class="secondary" id="collection" aria-label="查看船艙與罐罐收藏">🏺 船艙與罐罐</button></div>
   </section>
   <section id="read-panel" class="read-panel" hidden aria-label="記憶視界">
-    <div class="read-panel-head"><div><span class="read-kicker">記憶視界</span><h3 id="read-title">選擇要讀取的物品</h3></div><button id="read-exit" class="secondary">退出讀取模式</button></div>
-    <p id="read-text" aria-live="polite">移到物品上，或點選物品，即可看見記憶。</p>
+    <div class="read-panel-head"><div><span class="read-kicker">記憶視界</span><h3 id="read-title">目前場景已讀取</h3></div><button id="read-exit" class="secondary">退出讀取模式</button></div>
+    <p id="read-text" aria-live="polite">已記錄目前場景所有可讀取物品的結果。移到物品上，或點選物品，即可查看記憶。</p>
     <p class="read-note" id="read-note">讀取期間暫停整理、交易與探索操作。記憶只是片段，退出後可比對線索。</p>
   </section>
   <section id="trade" aria-label="交易櫃檯">

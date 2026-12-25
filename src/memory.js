@@ -1,6 +1,7 @@
 import {at} from './engine.js';
-import {isVisible,sceneCell,toolOfferInstance} from './game.js';
+import {isVisible,visibleBoards,sceneCell,toolOfferInstance} from './game.js';
 import {visitOffers} from './shop.js';
+import {toolShop} from './game-data.js';
 import {failedMessage,sceneMemories} from './memory-data.js';
 
 export function readInventory(state,ref){
@@ -32,6 +33,26 @@ export function readScene(state,ref){
   const instance={memoryRead:true,memoryStatus:'success',memoryText:sceneMemories[cell.id]};
   if(record.memoryRead)return {state,instance};
   return {state:{...state,mapObjects:{...state.mapObjects,[cell.id]:{...record,memoryRead:true}}},instance};
+}
+// Entering memory mode records all readable objects in the current view.
+// The pointer only chooses which recorded fragment the UI displays.
+export function readVisibleMemories(state,{toolsOpen=false}={}){
+  let next=state;
+  for(const boardId of visibleBoards(state)){
+    for(let index=0;index<state.boards[boardId].slots.length;index++){
+      const ref={boardId,index};
+      if(at(next,ref))next=readInventory(next,ref).state;
+      else if(boardId==='explore')next=readScene(next,ref).state;
+    }
+  }
+  if(state.scene==='shop'){
+    if(toolsOpen){
+      for(const itemId of Object.keys(toolShop.prices))next=readToolOffer(next,itemId).state;
+    }else{
+      for(const offer of visitOffers(state))if(!offer.sold)next=readOffer(next,offer.offerId).state;
+    }
+  }
+  return next;
 }
 export function memoryText(instance){
   if(!instance?.memoryRead)return null;
