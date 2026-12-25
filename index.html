@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#172e35"><title>古物走私商｜棋盤試玩</title><link rel="stylesheet" href="./src/style.css"></head>
+<body>
+<header class="top"><div class="brand"><span class="brand-mark" aria-hidden="true">⚓</span><div><h1>古物走私商</h1><p>馬賽 · 棋盤操作原型</p></div></div><span class="version">階段 1　/　v0.1.0</span></header>
+<main>
+  <div class="toolbar"><div><h2>整理貨物</h2><p>拖曳物品至另一格，或點選物品後再點選目的格。</p></div><div class="buttons"><button id="full" class="secondary">滿格測試</button><button id="reset" class="secondary">重置測試</button></div></div>
+  <div class="boards" id="boards"></div>
+  <div class="feedback" id="feedback" role="status" aria-live="polite"><span class="status-symbol">●</span><span id="message">選取物品即可查看資訊；可在兩個棋盤間移動及合成。</span></div>
+  <div class="lower">
+    <section class="info panel" aria-labelledby="detail-title">
+      <div class="panel-head"><h3 id="detail-title">物品資訊</h3><span id="detail-id"></span></div>
+      <div id="detail" class="details empty">將滑鼠移到物品上，或點選物品查看說明。</div>
+      <div class="detail-actions"><button id="discard" class="danger" disabled>丟棄選取物品</button><button id="clear" class="secondary" disabled>取消選取</button></div>
+    </section>
+    <section class="panel recipe-panel"><div class="panel-head"><h3>本階段測試配方</h3><span>結果放在目標格</span></div><div id="recipes" class="recipes"></div></section>
+  </div>
+  <footer>不同物品沒有配方時會交換位置；相同物品沒有配方時則留在原處。丟棄不會獲得報酬。</footer>
+</main>
+<dialog id="confirm"><form method="dialog"><h3 id="confirm-title"></h3><p id="confirm-text"></p><div class="buttons"><button value="cancel" class="secondary" autofocus>取消</button><button value="ok" class="primary">確認</button></div></form></dialog>
+<script type="module" src="./src/app.js"></script>
+</body></html>
