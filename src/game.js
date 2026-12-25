@@ -18,7 +18,7 @@ export const nextMapId=state=>currentMap(state)?.next??null;
 export const canAdvance=state=>!isShop(state)&&!state.packing&&!!currentMap(state)?.objects.some(obj=>obj.entrance&&mapUsed(state,obj.id));
 
 export function newGame(){
-  return {...createState('mvp'),scene:'shop',cash:economy.startingCash,visits:0,sales:0,packing:false,mapObjects:null,mapId:null,day:1,open:true,visitorIndex:0,soldOffers:[],commissionStatus:'available'};
+  return {...createState('mvp'),scene:'shop',cash:economy.startingCash,visits:0,sales:0,packing:false,mapObjects:null,mapId:null,day:1,open:true,visitorIndex:0,soldOffers:[],offerReads:{},toolStock:{},toolReads:{},commissionStatus:'available'};
 }
 export function sceneCell(state,ref){
   if(ref?.boardId!=='explore'||!state.boards.explore)return null;
@@ -89,11 +89,16 @@ export function gameDrop(state,from,to){
   let nextId=state.nextId;
   obj.drops.forEach((id,i)=>{slots[positions[i]]=makeInstance(id,'i'+nextId++,{source:state.mapId});});
   return result({...state,nextId,boards:{...state.boards,explore:{...board,slots}},
-    mapObjects:{...state.mapObjects,[obj.id]:{used:true}}},'interact',obj.result);
+    mapObjects:{...state.mapObjects,[obj.id]:{...state.mapObjects[obj.id],used:true}}},'interact',obj.result);
 }
 export function gameDiscard(state,ref){
   if(!isVisible(state,ref))return invalid(state,'目前無法取用此棋盤。');
   return discard(state,ref);
+}
+export function toolOfferInstance(state,itemId){
+  if(!isShop(state)||!Object.hasOwn(toolShop.prices,itemId))return null;
+  const instanceId='tool:'+itemId+':'+(state.toolStock?.[itemId]??0);
+  return makeInstance(itemId,instanceId,{source:toolShop.id,memoryRead:!!state.toolReads?.[instanceId]});
 }
 export function quoteBuy(state,boardId,itemId='knife'){
   if(!isShop(state)||!['cabin','bag'].includes(boardId))return invalid(state,'只能在開店時購買工具。');
@@ -101,13 +106,13 @@ export function quoteBuy(state,boardId,itemId='knife'){
   if(!Number.isFinite(price))return invalid(state,'工具店沒有販售此物品。');
   if(state.cash<price)return invalid(state,'貨款不足。');
   if(index<0)return invalid(state,'指定棋盤已滿，請整理貨物或改選另一個棋盤。');
-  return {kind:'buy-quote',price,boardId,index,itemId,expectedCash:state.cash};
+  return {kind:'buy-quote',price,boardId,index,itemId,instanceId:toolOfferInstance(state,itemId).instanceId,expectedCash:state.cash};
 }
 export function confirmBuy(state,quote){
   if(quote?.kind!=='buy-quote')return invalid(state,'沒有待確認的購入報價。');
   const fresh=quoteBuy(state,quote.boardId,quote.itemId);
-  if(fresh.kind!=='buy-quote'||fresh.index!==quote.index||fresh.price!==quote.price||state.cash!==quote.expectedCash)return invalid(state,'貨款或庫存已改變，請重新報價。');
+  if(fresh.kind!=='buy-quote'||fresh.index!==quote.index||fresh.price!==quote.price||fresh.instanceId!==quote.instanceId||state.cash!==quote.expectedCash)return invalid(state,'貨款或庫存已改變，請重新報價。');
   const board=state.boards[quote.boardId],slots=[...board.slots];
-  slots[quote.index]=makeInstance(fresh.itemId,'i'+state.nextId,{source:toolShop.id});
-  return result({...state,cash:state.cash-quote.price,nextId:state.nextId+1,boards:{...state.boards,[quote.boardId]:{...board,slots}}},'buy',quote.price===0?'已領取基本工具補給。':'成交：購入'+items[quote.itemId].name+'，支付 '+quote.price+' 貨款。');
+  slots[quote.index]=toolOfferInstance(state,fresh.itemId);
+  return result({...state,cash:state.cash-quote.price,nextId:state.nextId+1,toolStock:{...state.toolStock,[fresh.itemId]:(state.toolStock?.[fresh.itemId]??0)+1},boards:{...state.boards,[quote.boardId]:{...board,slots}}},'buy',quote.price===0?'已領取基本工具補給。':'成交：購入'+items[quote.itemId].name+'，支付 '+quote.price+' 貨款。');
 }

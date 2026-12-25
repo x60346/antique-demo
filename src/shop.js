@@ -15,7 +15,11 @@ export const activeVisitor=state=>{
 export const visitOffers=state=>{
   const v=activeVisitor(state);
   if(!v)return [];
-  return v.stock[(state.day-1)%shopConfig.daysPerStockCycle].map(o=>({...o,offerId:visitKey(state)+':'+o.id,sold:state.soldOffers.includes(visitKey(state)+':'+o.id)}));
+  return v.stock[(state.day-1)%shopConfig.daysPerStockCycle].map(o=>{
+    const offerId=visitKey(state)+':'+o.id;
+    const instance=makeInstance(o.itemId,'offer:'+offerId,{source:v.id,profile:o.profile,...(o.contents?{parcelContents:[...o.contents]}:{}),memoryRead:!!state.offerReads?.[offerId]});
+    return {...o,offerId,instance,sold:state.soldOffers.includes(offerId)};
+  });
 };
 export const sourceName=source=>maps[source]?.name??visitors[source]?.name??(source==='tool-shop'?'常設工具店':source?'其他來源':'未記錄');
 export function nextVisitor(state){
@@ -30,7 +34,7 @@ export function closeShop(state){
 }
 export function openShop(state){
   if(!onShip(state)||state.open)return invalid(state,'目前無法再次營業。');
-  return result({...state,day:state.day+1,open:true,visitorIndex:0,soldOffers:[]},'open','開始新一天的營業，退休漁民來訪。');
+  return result({...state,day:state.day+1,open:true,visitorIndex:0,soldOffers:[],offerReads:{}},'open','開始新一天的營業，退休漁民來訪。');
 }
 export function quoteOffer(state,offerId,boardId){
   if(!activeVisitor(state)||!ownedBoard(boardId))return invalid(state,'目前沒有可交易的來客或庫存棋盤。');
@@ -47,7 +51,7 @@ export function confirmOffer(state,quote){
   if(fresh.kind!=='offer-quote'||fresh.index!==quote.index||fresh.price!==quote.price||state.cash!==quote.expectedCash)return invalid(state,'商品、貨款或庫存已改變，請重新報價。');
   const o=visitOffers(state).find(o=>o.offerId===fresh.offerId),v=activeVisitor(state);
   const board=state.boards[fresh.boardId],slots=[...board.slots];
-  slots[fresh.index]=makeInstance(o.itemId,'i'+state.nextId,{source:v.id,...(o.contents?{parcelContents:[...o.contents]}:{})});
+  slots[fresh.index]=o.instance;
   return result({...state,cash:state.cash-fresh.price,nextId:state.nextId+1,soldOffers:[...state.soldOffers,o.offerId],boards:{...state.boards,[board.id]:{...board,slots}}},'buy','成交：購入'+items[o.itemId].name+'，支付 '+o.price+' 貨款。');
 }
 export function quoteSale(state,ref){
@@ -56,8 +60,9 @@ export function quoteSale(state,ref){
   const inst=at(state,ref);
   if(!inst)return invalid(state,'請先選取要販售的物品。');
   if(inst.locked)return invalid(state,'此物品不可出售。');
-  const price=v.prices[inst.itemId];
-  if(!Number.isFinite(price))return invalid(state,v.name+'目前不收購這件商品，請參考收購需求。');
+  const base=v.prices[inst.itemId];
+  if(!Number.isFinite(base))return invalid(state,v.name+'目前不收購這件商品，請參考收購需求。');
+  const price=Number.isFinite(inst.valueOverride)?inst.valueOverride:base;
   return {kind:'sale-quote',visitKey:visitKey(state),price,ref:{...ref},itemId:inst.itemId,instanceId:inst.instanceId};
 }
 export function confirmSale(state,quote){

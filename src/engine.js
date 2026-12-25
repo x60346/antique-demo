@@ -1,8 +1,9 @@
 import {items,boardConfig,fixtures,getRecipe} from './data.js';
+import {memoryProfile} from './memory-data.js';
 
 export function makeInstance(itemId,instanceId,overrides={}) {
   if(!items[itemId]) throw new Error('Unknown item');
-  return {instanceId,itemId,memoryText:null,memoryStatus:'unassigned',memoryRead:false,authenticity:'unknown',source:null,restrictions:[],stolen:false,valueOverride:null,locked:false,lineage:[],...overrides};
+  return {instanceId,itemId,...memoryProfile(itemId,instanceId,overrides),source:null,restrictions:[],stolen:false,locked:false,lineage:[],...overrides};
 }
 export function createState(fixture='standard') {
   let nextId=1;
@@ -40,7 +41,7 @@ export function drop(state,from,to) {
   if(result.kind==='invalid') return {...result,state};
   const a=at(state,from),b=at(state,to);
   if(result.kind==='merge'){
-    // Conservative interim inheritance: retain all restrictions and stolen flags, no hidden memory is invented.
+    // Newly assembled object gets a fixed generic assembly memory; old fragments are not inherited. Restrictions remain.
     const output=makeInstance(result.recipe.output,'i'+state.nextId,{
       stolen:a.stolen||b.stolen,
       restrictions:[...new Set([...a.restrictions,...b.restrictions])],

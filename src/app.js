@@ -1,13 +1,16 @@
 import {items,recipes,categories,ordinaryTerminal} from './data.js';
 import {at,same,used} from './engine.js';
 import {toolShop,maps} from './game-data.js';
-import {newGame,visibleBoards,sceneCell,gameDrop,inspectGameDrop,gameDiscard,enterBay,enterLocation,currentMap,nextMapId,canAdvance,advanceMap,setPacking,returnShip,cashPrice,quoteBuy,confirmBuy,quoteSale,confirmSale,bagHasKnife} from './game.js';
+import {newGame,visibleBoards,sceneCell,gameDrop,inspectGameDrop,gameDiscard,enterBay,enterLocation,currentMap,nextMapId,canAdvance,advanceMap,setPacking,returnShip,cashPrice,quoteBuy,confirmBuy,quoteSale,confirmSale,bagHasKnife,toolOfferInstance} from './game.js';
 
 import {shopConfig,commission} from './shop-data.js';
 import {activeVisitor,visitOffers,sourceName,nextVisitor,closeShop,openShop,quoteOffer,confirmOffer,acceptCommission,quoteCommission,confirmCommission,quoteUnpack,confirmUnpack} from './shop.js';
 
+import {readInventory,readOffer,readToolOffer,readScene,memoryText} from './memory.js';
+import {sceneMemories} from './memory-data.js';
+
 const $=id=>document.getElementById(id);
-let state=newGame(), selected=null, hover=null, pointer=null, targetRef=null, confirmation=null, toolsOpen=false, chatKey=null;
+let state=newGame(), selected=null, hover=null, pointer=null, targetRef=null, confirmation=null, toolsOpen=false, chatKey=null, reading=false, lastRead=null;
 const coords=el=>el?.closest('.slot')?{boardId:el.closest('.slot').dataset.boardId,index:Number(el.closest('.slot').dataset.index)}:null;
 const slotEl=ref=>ref?document.querySelector(`.slot[data-board-id="${ref.boardId}"][data-index="${ref.index}"]`):null;
 const label=ref=>state.boards[ref.boardId].name+' '+(ref.index+1)+' 格';
@@ -16,10 +19,74 @@ function notify(message,kind='info'){
   $('message').textContent=message;
   $('feedback').firstElementChild.textContent=kind==='success'?'✓':kind==='error'?'!':'●';
 }
+const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function memoryDetails(inst){
+  const fragment=memoryText(inst);
+  return (inst.observation?'<p class="observation"><b>實物觀察：</b>'+esc(inst.observation)+'</p>':'')+
+    (fragment?'<div class="memory-record"><strong>已讀取的記憶</strong><p>'+esc(fragment)+'</p><p class="assessment"><b>比對線索：</b>'+esc(inst.assessment??'仍需其他證據。')+'</p></div>':'');
+}
+function memoryDisplay(name,inst){
+  $('read-title').textContent=name;
+  $('read-text').textContent=inst?memoryText(inst):'沒有可讀取的物件記憶。';
+  $('read-note').textContent=inst?.memoryStatus==='failed'?'讀取失敗｜此個體的結果固定，退出後仍可查看。':inst?.memoryStatus==='partial'?'交錯片段｜未拆貨包的內容仍未知。':'記憶是片段，不是鑑定結論。退出後可查看並比對線索。';
+}
+function inspectBoard(ref){
+  if(!reading||!ref)return;
+  const inst=at(state,ref),cell=sceneCell(state,ref);
+  if(!inst&&!cell)return;
+  const result=inst?readInventory(state,ref):readScene(state,ref);
+  state=result.state;lastRead={kind:'board',ref};
+  memoryDisplay(inst?items[inst.itemId].name:cell.name,result.instance);
+  if(result.instance)slotEl(ref)?.classList.add('memory-seen');
+}
+function inspectOffer(id){
+  if(!reading||toolsOpen)return;
+  const o=visitOffers(state).find(o=>o.offerId===id&&!o.sold);if(!o)return;
+  const result=readOffer(state,id);state=result.state;lastRead={kind:'offer',id};
+  memoryDisplay(items[o.itemId].name+'（尚未購入）',result.instance);
+  document.querySelectorAll('[data-offer-card]').forEach(el=>{if(el.dataset.offerCard===id)el.classList.add('memory-seen')});
+}
+function inspectTool(){
+  if(!reading||!toolsOpen)return;
+  const id=$('product').value,result=readToolOffer(state,id);
+  if(!result.instance)return;
+  state=result.state;lastRead={kind:'tool',id};
+  memoryDisplay(items[id].name+'（尚未購入）',result.instance);
+}
+function lockReadingControls(){
+  // Retain the original disabled state of every control, while still allowing
+  // focus/hover/taps on the boards and non-inventory offer cards.
+  const selector='.scene-actions button:not(#read-toggle), #trade button, #trade select:not(#product), .detail-actions button';
+  for(const el of document.querySelectorAll(selector)){
+    if(reading){if(!el.disabled){el.dataset.readPaused='1';el.disabled=true;}}
+    else if(el.dataset.readPaused){el.disabled=false;delete el.dataset.readPaused;}
+  }
+}
+function setReading(value){
+  if(reading===value||$('confirm').open||pointer?.dragging)return;
+  // Clear old pause flags before regenerating controls so normal disabled states
+  // (sold stock, missing selection, etc.) are recomputed, not accidentally revived.
+  if(!value){reading=false;lockReadingControls();}
+  else {reading=true;lastRead=null;}
+  selected=null;hover=null;
+  document.body.classList.toggle('reading',reading);
+  $('read-panel').hidden=!reading;$('read-toggle').setAttribute('aria-pressed',String(reading));
+  $('read-toggle').textContent=reading?'退出讀取模式':'讀取模式';
+  if(reading){
+    $('read-title').textContent='選擇要讀取的物品';
+    $('read-text').textContent='移到物品上，或點選物品，即可看見記憶。';
+    $('read-note').textContent='讀取期間暫停整理、交易與探索操作。記憶只是片段，退出後可比對線索。';
+  }else if(lastRead?.kind==='board')hover=lastRead.ref;
+  renderBoards();lockReadingControls();
+  notify(reading?'記憶視界已開啟。':'返回普通模式，已讀取的片段保留在物品說明。');
+}
 function renderShopProduct(){
   const product=$('product').value,price=cashPrice(state,product);
   $('buy-description').textContent=price===0?'缺少小刀且貨款不足，可免費領取一把替代工具。':items[product].name+' · '+price+' 貨款（工具不耗損）';
   $('buy').textContent=price===0?'領取替代小刀':'購入';
+  const inst=toolOfferInstance(state,product);
+  $('tool-item').innerHTML=inst?'<strong>'+items[product].icon+' '+items[product].name+'</strong><p>'+items[product].description+'</p>'+(!reading?memoryDetails(inst):'<p>移到此處或點選讀取這件工具。</p>'):'';
+
 }
 function renderShop(){
   const v=activeVisitor(state);
@@ -41,7 +108,7 @@ function renderShop(){
     $('buyer-demand').textContent=v.demand;
     $('offers').innerHTML=visitOffers(state).map(o=>{
       const item=items[o.itemId];
-      return '<article class="offer"><span class="offer-icon" aria-hidden="true">'+item.icon+'</span><div><strong>'+item.name+'</strong><span class="offer-meta">'+(o.contents?'整包販售 · 內容未公開':item.level?'Lv.'+item.level:item.tool?'工具':'古物')+' · '+o.price+' 貨款</span><span class="offer-info">'+item.description+'</span></div><button class="secondary" data-offer="'+o.offerId+'" '+(o.sold?'disabled':'')+'>'+ (o.sold?'已成交':'詢價購入')+'</button></article>';
+      return '<article class="offer '+(o.instance.memoryRead?'memory-seen':'')+'" data-offer-card="'+o.offerId+'" tabindex="0" aria-label="查看 '+item.name+' '+o.price+' 貨款"><span class="offer-icon" aria-hidden="true">'+item.icon+'</span><div><strong>'+item.name+'</strong><span class="offer-meta">'+(o.contents?'整包販售 · 內容未公開':item.level?'Lv.'+item.level:item.tool?'工具':'古物')+' · '+o.price+' 貨款</span><span class="offer-info">'+item.description+'</span>'+(!o.sold&&!reading?memoryDetails(o.instance):'')+'</div><button class="secondary" data-offer="'+o.offerId+'" '+(o.sold?'disabled':'')+'>'+ (o.sold?'已成交':'詢價購入')+'</button></article>';
     }).join('')||'<p class="muted small">這位客人只收購貨物。</p>';
     const key=state.day+':'+state.visitorIndex;
     if(chatKey!==key){
@@ -94,12 +161,14 @@ function renderBoards(){
         }
         if(!p)return `<button class="slot empty" data-board-id="${board.id}" data-index="${i}" aria-label="${label(ref)}，空格"><span class="number">${i+1}</span></button>`;
         const lvl=p.level?'Lv.'+p.level:p.tool?'工具':p.junk?'垃圾':p.id==='parcel'?'整包':'指定';
-        return `<button class="slot occupied ${p.junk?'junk':''} ${p.tool?'tool':''} ${chosen?'selected':''}" data-board-id="${board.id}" data-index="${i}" data-item-id="${p.id}" data-instance-id="${inst.instanceId}" title="${p.name} · ${lvl}｜${p.description}" aria-label="${label(ref)}，${p.name}，${lvl}" aria-pressed="${chosen}"><span class="level">${lvl}</span>${ordinaryTerminal(p.id)?'<span class="terminal" aria-label="普通合成終點">◆</span>':''}<span class="icon" aria-hidden="true">${p.icon}</span><span class="name">${p.name}</span></button>`;
+        return `<button class="slot occupied ${p.junk?'junk':''} ${p.tool?'tool':''} ${chosen?'selected':''} ${inst.memoryRead?'memory-seen':''}" data-board-id="${board.id}" data-index="${i}" data-item-id="${p.id}" data-instance-id="${inst.instanceId}" title="${p.name} · ${lvl}｜${p.description}" aria-label="${label(ref)}，${p.name}，${lvl}" aria-pressed="${chosen}"><span class="level">${lvl}</span>${ordinaryTerminal(p.id)?'<span class="terminal" aria-label="普通合成終點">◆</span>':''}<span class="icon" aria-hidden="true">${p.icon}</span><span class="name">${p.name}</span></button>`;
       }).join('')}</div>
     </section>`).join('');
   renderDetail();
+  lockReadingControls();
 }
 function renderDetail(){
+  if(reading)return;
   const ref=hover&&(at(state,hover)||sceneCell(state,hover))?hover:selected;
   const inst=at(state,ref);
   $('discard').disabled=!at(state,selected)||!!at(state,selected)?.locked;
@@ -116,11 +185,11 @@ function renderDetail(){
   $('detail').className='details'+(inst?'':' empty');
   if(cell){
     $('detail').className='details';
-    $('detail').innerHTML=`<div class="item-detail"><span class="detail-icon" aria-hidden="true">${cell.icon}</span><div><h4>${cell.name}</h4><div class="tags"><span class="tag">${cell.kind==='terrain'?'地形 · 不可拾取':cell.kind==='entrance'?'入口 · 單向接續':'場景物件 · 不可拾取'}</span></div><p>${cell.kind==='terrain'?(cell.description??'此處不能放置物品。'):cell.kind==='entrance'?cell.description:cell.spent?(cell.spentDescription??'本趟已完成互動，重新造訪才會恢復。'):cell.description}</p></div></div>`;return;
+    $('detail').innerHTML=`<div class="item-detail"><span class="detail-icon" aria-hidden="true">${cell.icon}</span><div><h4>${cell.name}</h4><div class="tags"><span class="tag">${cell.kind==='terrain'?'地形 · 不可拾取':cell.kind==='entrance'?'入口 · 單向接續':'場景物件 · 不可拾取'}</span></div><p>${cell.kind==='terrain'?(cell.description??'此處不能放置物品。'):cell.kind==='entrance'?cell.description:cell.spent?(cell.spentDescription??'本趟已完成互動，重新造訪才會恢復。'):cell.description}</p>${cell.id&&state.mapObjects?.[cell.id]?.memoryRead?'<div class="memory-record"><strong>已讀取的記憶</strong><p>'+esc(sceneMemories[cell.id])+'</p></div>':''}</div></div>`;return;
   }
   if(!inst){$('detail').textContent='將滑鼠移到物品上，或點選物品查看說明。';return;}
   const p=items[inst.itemId],tags=[p.level?'Lv.'+p.level:'無階級',...categories(p.id),ordinaryTerminal(p.id)?'普通合成終點':'',p.junk?'不可普通合成':''].filter(Boolean);
-  $('detail').innerHTML=`<div class="item-detail"><span class="detail-icon" aria-hidden="true">${p.icon}</span><div><h4>${p.name}</h4><div class="tags">${tags.map(t=>'<span class="tag">'+t+'</span>').join('')}</div><p>${p.description}</p><p>取得來源：${sourceName(inst.source)}</p></div></div>`;
+  $('detail').innerHTML=`<div class="item-detail"><span class="detail-icon" aria-hidden="true">${p.icon}</span><div><h4>${p.name}</h4><div class="tags">${tags.map(t=>'<span class="tag">'+t+'</span>').join('')}</div><p>${p.description}</p><p>取得來源：${sourceName(inst.source)}</p>${memoryDetails(inst)}</div></div>`;
 }
 function select(ref){
   if(!at(state,ref)){
@@ -142,6 +211,7 @@ function perform(from,to){
 }
 function activate(ref){
   if(!ref)return;
+  if(reading){inspectBoard(ref);return;}
   if(selected&&same(selected,ref)){selected=null;hover=ref;renderBoards();notify('已取消選取。');slotEl(ref)?.focus({preventScroll:true});return;}
   if(selected){perform(selected,ref);return;}
   select(ref);
@@ -149,12 +219,12 @@ function activate(ref){
 const boardRoot=$('boards');
 boardRoot.addEventListener('pointerover',e=>{
   if(pointer?.dragging||e.pointerType==='touch')return;
-  const r=coords(e.target); if(!same(r,hover)){hover=r;renderDetail();}
+  const r=coords(e.target); if(reading){if(!same(r,hover)){hover=r;inspectBoard(r);}return;} if(!same(r,hover)){hover=r;renderDetail();}
 });
-boardRoot.addEventListener('pointerleave',()=>{if(!pointer?.dragging){hover=null;renderDetail();}});
-boardRoot.addEventListener('focusin',e=>{if(!pointer?.dragging){hover=coords(e.target);renderDetail();}});
+boardRoot.addEventListener('pointerleave',()=>{if(!pointer?.dragging){hover=null;if(!reading)renderDetail();}});
+boardRoot.addEventListener('focusin',e=>{if(!pointer?.dragging){hover=coords(e.target);if(reading)inspectBoard(hover);else renderDetail();}});
 boardRoot.addEventListener('pointerdown',e=>{
-  if(!e.isPrimary||e.button!==0||pointer)return;
+  if(reading||!e.isPrimary||e.button!==0||pointer)return;
   ignoreClickUntil=0;
   const ref=coords(e.target);if(!ref||!at(state,ref))return;
   pointer={id:e.pointerId,from:ref,x:e.clientX,y:e.clientY,dragging:false};
@@ -198,7 +268,7 @@ window.addEventListener('pointerup',e=>endPointer(e));
 window.addEventListener('pointercancel',e=>endPointer(e,true));
 boardRoot.addEventListener('click',e=>{if(performance.now()<ignoreClickUntil&&e.detail!==0)return;activate(coords(e.target));});
 $('clear').addEventListener('click',()=>{selected=null;hover=null;renderBoards();notify('已取消選取。');});
-window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('confirm').open){if(pointer?.dragging)endPointer({pointerId:pointer.id},true);selected=null;hover=null;renderBoards();notify('已取消選取。');}});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('confirm').open){if(reading){setReading(false);return;}if(pointer?.dragging)endPointer({pointerId:pointer.id},true);selected=null;hover=null;renderBoards();notify('已取消選取。');}});
 function confirmAction(title,body,action){confirmation=action;$('confirm-title').textContent=title;$('confirm-text').textContent=body;$('confirm').showModal();}
 $('confirm').addEventListener('close',()=>{const fn=confirmation;confirmation=null;if($('confirm').returnValue==='ok')fn?.();else notify('已取消，貨款與物品皆未變更。');$('confirm').returnValue='';});
 $('discard').addEventListener('click',()=>{
@@ -240,7 +310,14 @@ $('shop-day').addEventListener('click',()=>{
   if(!state.open){toolsOpen=false;applyResult(openShop(state));return;}
   confirmAction('結束今日營業？','今日尚未接待的客人不再來訪。已購貨物、背包與委託保留。',()=>{toolsOpen=false;applyResult(closeShop(state));});
 });
+const offerRoot=$('offers');
+offerRoot.addEventListener('pointerover',e=>{if(reading&&e.pointerType!=='touch'){const card=e.target.closest('[data-offer-card]');if(card)inspectOffer(card.dataset.offerCard);}});
+offerRoot.addEventListener('focusin',e=>{if(reading){const card=e.target.closest('[data-offer-card]');if(card)inspectOffer(card.dataset.offerCard);}});
+offerRoot.addEventListener('keydown',e=>{if(reading&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const card=e.target.closest('[data-offer-card]');if(card)inspectOffer(card.dataset.offerCard);}});
+$('read-toggle').addEventListener('click',()=>setReading(!reading));
+$('read-exit').addEventListener('click',()=>setReading(false));
 $('offers').addEventListener('click',e=>{
+  if(reading){const card=e.target.closest('[data-offer-card]');if(card)inspectOffer(card.dataset.offerCard);return;}
   const button=e.target.closest('[data-offer]');if(!button)return;
   const quote=quoteOffer(state,button.dataset.offer,$('offer-destination').value);
   if(quote.kind!=='offer-quote'){notify(quote.message,'error');return;}
@@ -266,6 +343,10 @@ function requestAdvance(){
 }
 $('next-map').addEventListener('click',requestAdvance);
 $('product').innerHTML=Object.entries(toolShop.prices).map(([id,price])=>'<option value="'+id+'">'+items[id].name+' · '+price+'</option>').join('');
-$('product').addEventListener('change',renderShopProduct);
+$('product').addEventListener('change',()=>{renderShopProduct();if(reading&&toolsOpen)inspectTool();});
+$('tool-item').addEventListener('pointerover',e=>{if(e.pointerType!=='touch')inspectTool();});
+$('tool-item').addEventListener('focusin',inspectTool);
+$('tool-item').addEventListener('click',inspectTool);
+$('tool-item').addEventListener('keydown',e=>{if(reading&&(e.key==='Enter'||e.key===' ')){e.preventDefault();inspectTool();}});
 $('recipes').innerHTML=recipes.map(r=>`<div class="recipe"><span>${r.inputs.map(id=>items[id].name).join(' ＋ ')}</span><b>→</b><span class="result ${r.type==='cross'?'cross':''}">${items[r.output].name}${r.type==='cross'?'（跨系列）':''}</span></div>`).join('');
 renderBoards();
