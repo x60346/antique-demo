@@ -14,7 +14,7 @@ import {storeSave,loadSave,clearSave} from './save.js';
 
 const $=id=>document.getElementById(id);
 let state=newGame(), selected=null, hover=null, pointer=null, targetRef=null, confirmation=null, toolsOpen=false, chatKey=null, reading=false, lastRead=null, guideHidden=false;
-let newsSeenDay=0, detailPinned=null, feedbackTimer=0, chatReply='', inspectedOfferId=null;
+let newsSeenDay=0, detailPinned=null, feedbackTimer=0, chatReply='', inspectedOfferId=null, purchaseKind='offer';
 let startupMessage='';
 try{const saved=loadSave(localStorage);state=saved.state;toolsOpen=saved.ui.toolsOpen;guideHidden=saved.ui.guideHidden;startupMessage='已載入上次手動儲存的進度。';}catch(e){if(e.message!=='尚無本機存檔。')startupMessage='無法自動載入存檔：'+e.message;}
 const coords=el=>el?.closest('.slot')?{boardId:el.closest('.slot').dataset.boardId,index:Number(el.closest('.slot').dataset.index)}:null;
@@ -56,17 +56,18 @@ function inspectOffer(id){
   memoryDisplay(items[o.itemId].name+'（尚未購入）',result.instance);
   document.querySelectorAll('[data-offer-card]').forEach(el=>{if(el.dataset.offerCard===id)el.classList.add('memory-seen')});
 }
-function inspectTool(){
+function inspectTool(id){
   if(!reading||!toolsOpen)return;
-  const id=$('product').value,result=readToolOffer(state,id);
+  const result=readToolOffer(state,id);
   if(!result.instance)return;
   state=result.state;lastRead={kind:'tool',id};
   memoryDisplay(items[id].name+'（尚未購入）',result.instance);
+  document.querySelectorAll('[data-tool-card]').forEach(el=>{if(el.dataset.toolCard===id)el.classList.add('memory-seen')});
 }
 function lockReadingControls(){
   // Retain the original disabled state of every control, while still allowing
   // focus/hover/taps on the boards and non-inventory offer cards.
-  const selector='.scene-props button, .scene-actions button:not(#read-toggle), #trade button, #trade select:not(#product), .detail-actions button, #hint, #collection, #menu-open';
+  const selector='.scene-props button, .scene-actions button:not(#read-toggle), #trade button, #trade select, .detail-actions button, #hint, #collection, #menu-open';
   for(const el of document.querySelectorAll(selector)){
     if(reading){if(!el.disabled){el.dataset.readPaused='1';el.disabled=true;}}
     else if(el.dataset.readPaused){el.disabled=false;delete el.dataset.readPaused;}
@@ -90,23 +91,22 @@ function setReading(value){
   renderBoards();lockReadingControls();
   notify(reading?'記憶視界已開啟，當前場景的記憶已記錄。':'返回普通模式，已讀取的片段保留在物品說明。');
 }
-function renderShopProduct(){
-  const product=$('product').value,price=cashPrice(state,product);
-  $('buy-description').textContent=price===0?'缺少小刀且貨款不足，可免費領取一把替代工具。':items[product].name+' · '+price+' 貨款（工具不耗損）';
-  $('buy').textContent=price===0?'領取替代小刀':'購入';
-  const inst=toolOfferInstance(state,product);
-  $('tool-item').innerHTML=inst?'<strong>'+items[product].icon+' '+items[product].name+'</strong><p>'+items[product].description+'</p>'+(!reading?memoryDetails(inst):'<p>移到此處或點選查看這件工具的記憶。</p>'):'';
-
+function renderToolOffers(){
+  $('tool-offers').innerHTML=Object.keys(toolShop.prices).map(id=>{
+    const p=items[id],price=cashPrice(state,id),inst=toolOfferInstance(state,id);
+    return '<article class="offer tool-offer '+(inst?.memoryRead?'memory-seen':'')+'" data-tool-card="'+id+'" tabindex="0" role="button" aria-label="查看 '+esc(p.name)+'，'+(price?'價格 '+price:'免費補給')+'"><span class="offer-icon" aria-hidden="true">'+p.icon+(p.level?'<span class="offer-level">'+p.level+'</span>':'')+'</span><strong class="offer-name">'+esc(p.name)+'</strong><span class="offer-meta">'+(price?'<span class="coin-icon" aria-hidden="true"></span>'+price:'免費')+'</span></article>';
+  }).join('');
 }
 function renderShop(){
   const v=activeVisitor(state);
-  $('next-visitor').hidden=!v;
+  $('next-visitor').hidden=!v||toolsOpen;
   $('next-visitor-label').textContent=state.visitorIndex===dayVisitors(state).length-1?'送客':'下一位';
   $('next-visitor').setAttribute('aria-label',state.visitorIndex===dayVisitors(state).length-1?'送走最後一位來客':'下一位來客');
   $('shop-day').textContent=state.open?'結束營業':'再次營業';
   $('tool-toggle').setAttribute('aria-expanded',String(toolsOpen));
   $('tool-toggle').textContent=toolsOpen?'返回交易櫃檯':'🔧 常設工具店';
   $('tools-panel').hidden=!toolsOpen;
+  if(toolsOpen)renderToolOffers();
   $('visitor-panel').hidden=!v||toolsOpen;
   $('trade').classList.toggle('tool-visit',toolsOpen);
   $('trade').classList.toggle('shop-closed',!v&&!toolsOpen);
@@ -174,7 +174,6 @@ function renderContext(){
   $('next-map').hidden=shop||!next;
   $('next-map').disabled=!canAdvance(state);
   $('next-map').textContent=next?'前往'+maps[next].name:'';
-  renderShopProduct();
   if(shop)renderShop();
   const remaining=state.boards.explore?used(state.boards.explore):0,free=state.boards.bag.slots.length-used(state.boards.bag);
   $('explore-note').textContent=state.packing?'打包中｜背包剩 '+free+' 格，地圖有 '+remaining+' 件物品。回船前可整理、合成或取捨。':next?(canAdvance(state)?'入口已開放｜可先整理貨物，再前往'+maps[next].name+'；不可回到前一張圖。':'入口尚未開放｜用小斧頭清除木料或木板障礙。'):'內部探索｜完成後可開始打包並回船。';
@@ -428,13 +427,6 @@ function applyResult(result){
   if(result.kind==='invalid'){notify(result.message,'error');return;}
   state=result.state;selected=null;hover=null;detailPinned=null;renderBoards();notify(result.message,result.kind==='inspection'?'error':'success');
 }
-$('buy').addEventListener('click',()=>{
-  const quote=quoteBuy(state,$('destination').value,$('product').value);
-  if(quote.kind!=='buy-quote'){notify(quote.message,'error');return;}
-  confirmAction(quote.price?'購入'+items[quote.itemId].name+'？':'領取替代小刀？',
-    '將'+items[quote.itemId].name+'放入 '+state.boards[quote.boardId].name+' '+(quote.index+1)+' 格。'+(quote.price?'支付 '+quote.price+' 貨款。':'免費補給，無需支付貨款。'),
-    ()=>applyResult(confirmBuy(state,quote)));
-});
 $('sell').addEventListener('click',()=>{
   const quote=quoteSale(state,selected);
   if(quote.kind!=='sale-quote'){notify(quote.message,'error');return;}
@@ -476,16 +468,29 @@ $('shop-day').addEventListener('click',()=>{
 const offerRoot=$('offers');
 offerRoot.addEventListener('pointerover',e=>{if(reading&&e.pointerType!=='touch'){const card=e.target.closest('[data-offer-card]');if(card)inspectOffer(card.dataset.offerCard);}});
 offerRoot.addEventListener('focusin',e=>{if(reading){const card=e.target.closest('[data-offer-card]');if(card)inspectOffer(card.dataset.offerCard);}});
+function showPurchase(id,p,instance,price,details='',kind='offer'){
+  inspectedOfferId=id;purchaseKind=kind;
+  $('offer-title').textContent=p.name;
+  $('offer-illustration').innerHTML='<span aria-hidden="true">'+p.icon+'</span>'+(p.level?'<b class="offer-level">'+p.level+'</b>':'');
+  $('offer-details').innerHTML='<p>'+esc(p.description)+'</p>'+details+(isRisky(instance)?flowTag(instance):'')+memoryDetails(instance);
+  $('offer-cost').textContent=price;
+  $('offer-buy-label').textContent=price?'購入':'領取';
+  $('offer-error').hidden=true;
+  $('offer-dialog').showModal();
+}
 function openOffer(id){
   const o=visitOffers(state).find(x=>x.offerId===id&&!x.sold);
   if(!o||toolsOpen)return;
   if(reading){inspectOffer(id);return;}
-  const p=items[o.itemId];inspectedOfferId=id;
-  $('offer-title').textContent=p.name;
-  $('offer-illustration').innerHTML='<span aria-hidden="true">'+p.icon+'</span>'+(p.level?'<b class="offer-level">'+p.level+'</b>':'');
-  $('offer-details').innerHTML='<p>'+esc(p.description)+'</p>'+(o.contents?'<p>整包出售，購入後可以拆開查看內容。</p>':'')+(isRisky(o.instance)?flowTag(o.instance):'')+memoryDetails(o.instance);
-  $('offer-cost').textContent=o.price;$('offer-error').hidden=true;
-  $('offer-dialog').showModal();
+  showPurchase(id,items[o.itemId],o.instance,o.price,o.contents?'<p>整包出售，購入後可以拆開查看內容。</p>':'');
+}
+function openTool(id){
+  if(!toolsOpen||!Object.hasOwn(toolShop.prices,id))return;
+  if(reading){inspectTool(id);return;}
+  const instance=toolOfferInstance(state,id);
+  if(!instance)return;
+  const price=cashPrice(state,id);
+  showPurchase(id,items[id],instance,price,price===0?'<p>缺少小刀且貨款不足，可免費領取一把替代工具。</p>':'','tool');
 }
 offerRoot.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const card=e.target.closest('[data-offer-card]');if(card){e.preventDefault();openOffer(card.dataset.offerCard);}}});
 $('read-toggle').addEventListener('click',()=>setReading(!reading));
@@ -493,9 +498,14 @@ $('read-exit').addEventListener('click',()=>setReading(false));
 offerRoot.addEventListener('click',e=>{const card=e.target.closest('[data-offer-card]');if(card)openOffer(card.dataset.offerCard);});
 $('offer-dialog').addEventListener('click',e=>{if(e.target!==$('offer-dialog'))return;const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();});
 $('offer-buy').addEventListener('click',()=>{
-  const quote=quoteOffer(state,inspectedOfferId,$('offer-destination').value);
-  if(quote.kind!=='offer-quote'){$('offer-error').textContent=quote.message;$('offer-error').hidden=false;return;}
-  $('offer-dialog').close();applyResult(confirmOffer(state,quote));
+  if(reading)return;
+  const destination=document.querySelector('input[name="purchase-destination"]:checked').value;
+  const tool=purchaseKind==='tool';
+  const quote=tool?quoteBuy(state,destination,inspectedOfferId):quoteOffer(state,inspectedOfferId,destination);
+  if(quote.kind!==(tool?'buy-quote':'offer-quote')){$('offer-error').textContent=quote.message;$('offer-error').hidden=false;return;}
+  const result=tool?confirmBuy(state,quote):confirmOffer(state,quote);
+  if(result.kind==='invalid'){$('offer-error').textContent=result.message;$('offer-error').hidden=false;return;}
+  $('offer-dialog').close();applyResult(result);
 });
 $('chat-toggle').addEventListener('click',()=>{const controls=$('chat-controls');controls.hidden=!controls.hidden;$('chat-toggle').setAttribute('aria-expanded',String(!controls.hidden));});
 $('chat-ask').addEventListener('click',()=>{const v=activeVisitor(state);if(v){chatReply=v.chats[$('chat-topic').value]??'';$('buyer-dialogue').textContent=chatReply;$('chat-controls').hidden=true;$('chat-toggle').setAttribute('aria-expanded','false');}});
@@ -517,12 +527,11 @@ function requestAdvance(){
   confirmAction('前往'+name+'？','無法回到前一張地圖。'+(left?'地圖仍有 '+left+' 件物品，未帶走的物品不會保留。':'未帶走的物品不會保留。')+'只有背包內容會帶入下一張地圖。',()=>applyResult(advanceMap(state)));
 }
 $('next-map').addEventListener('click',requestAdvance);
-$('product').innerHTML=Object.entries(toolShop.prices).map(([id,price])=>'<option value="'+id+'">'+items[id].name+' · '+price+'</option>').join('');
-$('product').addEventListener('change',()=>{renderShopProduct();if(reading&&toolsOpen)inspectTool();});
-$('tool-item').addEventListener('pointerover',e=>{if(e.pointerType!=='touch')inspectTool();});
-$('tool-item').addEventListener('focusin',inspectTool);
-$('tool-item').addEventListener('click',inspectTool);
-$('tool-item').addEventListener('keydown',e=>{if(reading&&(e.key==='Enter'||e.key===' ')){e.preventDefault();inspectTool();}});
+const toolRoot=$('tool-offers');
+toolRoot.addEventListener('pointerover',e=>{if(reading&&e.pointerType!=='touch'){const card=e.target.closest('[data-tool-card]');if(card)inspectTool(card.dataset.toolCard);}});
+toolRoot.addEventListener('focusin',e=>{if(reading){const card=e.target.closest('[data-tool-card]');if(card)inspectTool(card.dataset.toolCard);}});
+toolRoot.addEventListener('click',e=>{const card=e.target.closest('[data-tool-card]');if(card)openTool(card.dataset.toolCard);});
+toolRoot.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const card=e.target.closest('[data-tool-card]');if(card){e.preventDefault();openTool(card.dataset.toolCard);}}});
 $('recipes-open').addEventListener('click',()=>$('recipes-dialog').showModal());
 function refreshMenu(){
   $('save-error').textContent='';

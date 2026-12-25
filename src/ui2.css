@@ -361,3 +361,38 @@ body:not(.shop-scene) .menu-shortcuts{display:none}
 #detail-close{position:absolute;right:7px;top:6px;width:26px;height:26px;min-height:0;padding:0;border:0;background:#e9dfcb;color:#415c55;box-shadow:none;border-radius:50%;font-size:20px;line-height:1;display:grid;place-items:center}
 #detail-close:hover{background:#d9ceb8}
 .shop-scene .game-layout .board[data-board="bag"] .grid,.game-layout.exploration-layout .board[data-board="bag"] .grid{margin:auto;align-content:center;justify-content:center}
+
+/* Consistent merchandise tray for the permanent tool shop, no select menus. */
+.shop-scene #trade #tools-panel{left:12%;top:12%;width:69%;max-height:none;display:block;padding:14px;background:#fff8e8f5;border:1px solid #b69f83;border-radius:16px;overflow:visible;box-shadow:0 3px 9px #84674930}
+.tool-shop-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.tool-shop-heading h3{font-size:clamp(18px,1.7vw,26px);margin:0;color:#42635c}
+#tool-close{font-size:25px;line-height:1;width:34px;min-height:34px;padding:0}
+.shop-scene #trade #tool-offers{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.shop-scene #trade #tool-offers .offer{padding:12px 5px;gap:5px;min-height:100px}
+.shop-scene #trade #tool-offers .offer-icon{font-size:clamp(30px,4vw,57px)}
+.shop-scene #trade.tool-visit #scene-tools::after{content:'返回'}
+.reading.shop-scene #trade #tools-panel{background:#514a73;color:#f4e9ff;border-color:#9086ad}
+.reading .tool-shop-heading h3{color:#f4e9ff}
+.purchase-destination{border:0;padding:0;margin:0;display:flex;align-items:center;gap:6px;min-width:0}
+.purchase-destination legend{font-size:13px;color:#5d7064;margin:0 0 5px;padding:0}
+.purchase-destination label{position:relative;display:flex;cursor:pointer}
+.purchase-destination input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.purchase-destination label span{border:1px solid #b3beaa;border-radius:9px;padding:8px 15px;font-weight:700;font-size:14px;background:#fbf4e2;color:#416259;text-align:center;min-width:66px}
+.purchase-destination input:checked+span{background:#dbe8d8;border:2px solid #689888;padding:7px 14px;box-shadow:0 0 0 1px #e8f2de}
+.purchase-destination input:focus-visible+span{outline:2px solid #2d6e78;outline-offset:3px}
+@media(min-width:1050px) and (max-height:800px){
+ .shop-scene #trade #tools-panel{top:9%;padding:10px}
+ .tool-shop-heading{margin-bottom:8px}
+ .shop-scene #trade #tool-offers .offer{padding:7px 3px;min-height:83px}
+ .shop-scene #trade #tool-offers .offer-icon{font-size:clamp(28px,5.6vh,45px)}
+}
+@media(max-width:1049px){
+ .shop-scene #trade #tools-panel{left:12%;top:14%;width:67%}
+ .shop-scene #trade #tool-offers{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:650px){
+ .shop-scene #trade #tools-panel{left:2%;top:16%;width:96%;padding:9px}
+ .shop-scene #trade #tool-offers .offer{min-height:85px;padding:6px}
+ .purchase-destination label span{padding:7px 9px;min-width:52px}
+ .purchase-destination input:checked+span{padding:6px 8px}
+}
