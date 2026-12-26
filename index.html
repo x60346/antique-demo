@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-Hant">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#639a9b"><title>古物走私商｜馬賽試玩</title><link rel="stylesheet" href="./src/style.css"><link rel="stylesheet" href="./src/ui1.css"><link rel="stylesheet" href="./src/ui2.css"><link rel="stylesheet" href="./src/ui3.css"><link rel="stylesheet" href="./src/ui4.css"><link rel="stylesheet" href="./src/ui5.css"><link rel="preload" as="image" href="./src/art/explore/items-atlas.webp"><link rel="preload" as="image" href="./src/art/explore/props-atlas.webp" fetchpriority="low"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#639a9b"><title>古物走私商｜馬賽試玩</title><link rel="stylesheet" href="./src/style.css"><link rel="stylesheet" href="./src/ui1.css"><link rel="stylesheet" href="./src/ui2.css"><link rel="stylesheet" href="./src/ui3.css"><link rel="stylesheet" href="./src/ui4.css"><link rel="stylesheet" href="./src/ui5.css"><link rel="stylesheet" href="./src/inspection.css"><link rel="preload" as="image" href="./src/art/explore/items-atlas.webp"><link rel="preload" as="image" href="./src/art/explore/props-atlas.webp" fetchpriority="low"></head>
 <body>
 <div class="vision-backdrop" aria-hidden="true"></div>
 <header class="top"><div class="brand"><h1>馬賽港</h1></div><div class="header-right"><div class="cash-block" aria-label="金錢" title="金錢"><span class="coin-icon" aria-hidden="true"></span><strong id="cash">10</strong></div><button class="secondary hud-icon" id="menu-open" aria-label="遊戲選單" title="遊戲選單"><span class="menu-icon" aria-hidden="true"></span></button></div></header>
@@ -64,6 +64,18 @@
   </div>
 </main>
 <dialog id="handbook-dialog" class="world-dialog support-dialog" aria-labelledby="handbook-title"><div class="inquiry-notebook"><div class="dialog-title"><h2 id="handbook-title">人物手冊</h2><form method="dialog"><button class="secondary icon-close" aria-label="關閉人物手冊">×</button></form></div><div id="handbook-people"></div></div></dialog><dialog id="commission-dialog" class="world-dialog support-dialog" aria-labelledby="commission-title"><div class="commission-letter"><div class="dialog-title"><h2 id="commission-title">委託單</h2><form method="dialog"><button class="secondary icon-close" aria-label="關閉委託">×</button></form></div><div id="commission-log" class="commission-log-list"></div></div></dialog><dialog id="map-dialog" class="world-dialog"><div class="museum map-dialog-body"><div class="dialog-title"><h2>馬賽港｜採集地點</h2><form method="dialog"><button class="secondary">關閉地圖</button></form></div><div id="destination-cards" class="destination-cards"></div></div></dialog>
+<dialog id="inspection-dialog" aria-labelledby="inspection-title" aria-describedby="inspection-line">
+  <div class="inspection-card">
+    <div class="inspection-banner"><span class="inspection-badge" aria-hidden="true"><b>✦</b><i>POLICE</i></span><div><h2 id="inspection-title">遭到查緝！</h2><p>便衣警察出示證件</p></div></div>
+    <div class="inspection-evidence">
+      <div class="inspection-object" aria-hidden="true" id="inspection-item-art"></div>
+      <div class="inspection-item-copy"><strong id="inspection-item-name"></strong><span id="inspection-item-flow"></span></div>
+      <span class="inspection-stamp" aria-hidden="true">沒收</span>
+    </div>
+    <p id="inspection-line">交易中止，未收到款項。</p>
+    <form method="dialog"><button class="inspection-continue" autofocus>返回櫃檯</button></form>
+  </div>
+</dialog>
 <dialog id="confirm"><form method="dialog"><h3 id="confirm-title"></h3><p id="confirm-text"></p><div class="buttons"><button value="cancel" class="secondary" autofocus>取消</button><button value="ok" class="primary">確認</button></div></form></dialog>
 <dialog id="news-dialog" class="world-dialog support-dialog" aria-labelledby="news-title"><div class="paper"><div class="paper-masthead"><span class="paper-edition">馬賽地方版</span><form method="dialog"><button class="secondary icon-close" aria-label="關閉報紙">×</button></form><h2 id="news-title">Daily Hesperos</h2><h3>晚星日報</h3><div class="paper-issue"><button id="news-prev" class="secondary page-turn" aria-label="前一期" title="前一期"><span aria-hidden="true"></span></button><strong id="news-issue" aria-live="polite"></strong><button id="news-next" class="secondary page-turn next" aria-label="後一期" title="後一期"><span aria-hidden="true"></span></button></div></div><div id="news-articles"></div><section class="port-summary" aria-label="目前港口狀態"><h3>馬賽港現況</h3><div id="port-news-values"></div></section></div></dialog>
 

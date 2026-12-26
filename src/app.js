@@ -164,8 +164,10 @@ function renderShop(){
     portraitRoot.innerHTML='<img class="'+(transient?'passing-portrait':'')+'" alt="" src="'+new URL('./art/'+portrait,import.meta.url).href+'">';
     portraitRoot.classList.toggle('has-art',!!portrait||transient);
     portraitRoot.classList.toggle('passing',transient);
-    $('buyer-name').textContent=v.name;
-    $('buyer-role').textContent=v.role;
+    const revealed=v.inspection&&state.inspectionDone;
+    $('buyer-name').textContent=revealed?'便衣警察':v.name;
+    $('buyer-role').textContent=revealed?'查緝':v.role;
+    $('visitor-panel').classList.toggle('inspection-revealed',!!revealed);
 
     $('offers').innerHTML=visitOffers(state).map(o=>{
       const item=items[o.itemId];
@@ -638,11 +640,24 @@ $('detail-close').addEventListener('click',closeDetail);
 window.addEventListener('keydown',e=>{if(e.code==='KeyR'&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.target.closest('input,textarea,select,[contenteditable=true]')&&!document.querySelector('dialog[open]')){e.preventDefault();setReading(!reading);return;}if(e.key==='Escape'&&!document.querySelector('dialog[open]')){if(reading){setReading(false);return;}if(pointer?.dragging)endPointer({pointerId:pointer.id},true);if(purchasePointer?.dragging)endPurchase({pointerId:purchasePointer.id},true);selected=null;closeDetail();renderBoards();}});
 function confirmAction(title,body,action){confirmation=action;$('confirm-title').textContent=title;$('confirm-text').textContent=body;$('confirm').showModal();}
 $('confirm').addEventListener('close',()=>{const fn=confirmation;confirmation=null;if($('confirm').returnValue==='ok')fn?.();else notify('已取消，金錢與物品皆未變更。');$('confirm').returnValue='';});
+function showInspection(confiscated){
+  const item=items[confiscated.itemId],dialog=$('inspection-dialog');
+  clearTimeout(feedbackTimer);$('feedback').hidden=true;
+  $('inspection-item-art').innerHTML=itemVisual(item);
+  $('inspection-item-name').textContent=item.name;
+  $('inspection-item-flow').textContent=confiscated.flow;
+  slotEl(confiscated.ref)?.classList.add('inspection-empty');
+  dialog.showModal();
+}
+$('inspection-dialog').addEventListener('close',()=>{
+  document.querySelectorAll('.inspection-empty').forEach(el=>el.classList.remove('inspection-empty'));
+});
 function applyResult(result){
   if(result.kind==='invalid'){notify(result.message,'error');return;}
   const before=state;state=result.state;selected=null;closeDetail();renderBoards();
   if(['move','buy','offer','sale','unpack'].includes(result.kind))animateResult(before,result);
-  if(result.kind==='move')$('feedback').hidden=true;else notify(result.message,result.kind==='inspection'?'error':'success');
+  if(result.kind==='inspection'){showInspection(result.confiscated);return;}
+  if(result.kind==='move')$('feedback').hidden=true;else notify(result.message,'success');
 }
 $('sell').addEventListener('click',()=>{
   const quote=quoteSale(state,selected);

@@ -84,7 +84,7 @@ export function confirmSale(state,quote){
   if(fresh.kind!=='sale-quote'||fresh.visitKey!==quote.visitKey||fresh.instanceId!==quote.instanceId||fresh.price!==quote.price||fresh.flow!==quote.flow)return invalid(state,'來客、物品或報價已改變，請重新報價。');
   const removed=discard(state,quote.ref);
   if(fresh.risky&&activeVisitor(state).inspection&&!state.inspectionDone){
-    return result({...removed.state,inspectionDone:true,inspectionCount:state.inspectionCount+1},'inspection','便衣稽查：對方出示證件，確認該物品的流通狀態有問題。僅沒收當筆商品，未收款，其他貨物與金錢保留。');
+    return {...result({...removed.state,inspectionDone:true,inspectionCount:state.inspectionCount+1},'inspection','便衣稽查：對方出示證件，確認該物品的流通狀態有問題。僅沒收當筆商品，未收款，其他貨物與金錢保留。'),confiscated:{itemId:fresh.itemId,ref:fresh.ref,flow:fresh.flow}};
   }
   if(fresh.risky&&activeVisitor(state).inspection)return invalid(state,'稽查已揭露，對方不再收購受限物品。');
   const inst=at(state,quote.ref);

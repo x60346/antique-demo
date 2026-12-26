@@ -43,7 +43,7 @@ test('inspection: ordinary transaction works, risky quote does not punish, confi
   s.boards.bag.slots[1]=makeInstance('C1','ordinary');
   const normal=confirmSale(s,quoteSale(s,b(1))).state;assert.equal(normal.cash,s.cash+9);assert.equal(normal.inspectionCount,0);
   const q=quoteSale(normal,b(0));assert.equal(q.risky,true);assert.equal(normal.inspectionCount,0);assert.equal(at(normal,b(0)).instanceId,'restricted');
-  const outcome=confirmSale(normal,q);assert.equal(outcome.kind,'inspection');const n=outcome.state;
+  const outcome=confirmSale(normal,q);assert.equal(outcome.kind,'inspection');assert.deepEqual(outcome.confiscated,{itemId:'F1',ref:b(0),flow:'受限'});const n=outcome.state;
   assert.equal(n.cash,normal.cash);assert.equal(n.boards.cabin,normal.boards.cabin);assert.equal(at(n,b(0)),null);assert.equal(n.inspectionCount,1);
   assert.equal(confirmSale(n,q).state,n);
   n.boards.bag.slots[2]=makeInstance('F1','another',{stolen:true});assert.equal(quoteSale(n,b(2)).kind,'invalid');
