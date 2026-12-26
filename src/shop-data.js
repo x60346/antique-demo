@@ -75,10 +75,15 @@ export const visitors=Object.freeze({
 // Recurring-character prototypes. Everyone else is a transient customer.
 export const importantPeople=Object.freeze({
  'retired-fisher':{description:'熟悉沿岸漁灣與漁具的老漁民。',portrait:'retired-fisher-v1.webp'},
- artisan:{description:'普羅旺斯人偶工匠，重視工坊印記。'},
- broker:{description:'熟悉港區貨運與古物登錄的仲介。'}
+ artisan:{description:'普羅旺斯人偶工匠，重視工坊印記。',portrait:'artisan-v1.webp'},
+ broker:{description:'熟悉港區貨運與古物登錄的仲介。',portrait:'broker-v1.webp'}
 });
 export const commission=Object.freeze({id:'fisher-boat',customerId:'commissioner',itemId:'B1',level:1,sources:['bay','hut'],price:15,name:'找尋舊漁船模型',description:'沿岸漁灣／漁具小屋'});
 // A second independent request from the same visiting commissioner, without shifting the visit order in older saves.
 export const commissions=Object.freeze([commission,Object.freeze({id:'workshop-mold',customerId:'commissioner',itemId:'figureMold',level:null,sources:['warehouse','storage'],price:13,name:'尋找舊人偶模具',description:'私人貨倉／內側儲藏室'})]);
 export const commissionStatus=(s,id)=>id===commission.id?s.commissionStatus:(s.commissionStatuses?.[id]??'available');
+
+// Passersby share public-role silhouettes, never secret identity-specific art.
+export function visitorArt(visitor){
+ return importantPeople[visitor.id]?.portrait??(visitor.role==='賣家'?'passing-seller-v1.webp':'passing-buyer-v1.webp');
+}

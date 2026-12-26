@@ -5,7 +5,7 @@ import {at,same,used} from './engine.js';
 import {toolShop,maps} from './game-data.js';
 import {newGame,visibleBoards,sceneCell,gameDrop,inspectGameDrop,quickTransfer,defaultPurchaseBoard,enterBay,enterLocation,currentMap,nextMapId,canAdvance,advanceMap,setPacking,returnShip,cashPrice,quoteBuy,confirmBuy,quoteSale,confirmSale,bagHasKnife,toolOfferInstance} from './game.js';
 
-import {commissions,commissionStatus,visitors,importantPeople} from './shop-data.js';
+import {commissions,commissionStatus,visitors,importantPeople,visitorArt} from './shop-data.js';
 import {identityQuestions,knownInquiry,identityRecord,askCargo,askIdentity,peopleHandbook} from './inquiry.js';
 import {activeVisitor,visitOffers,nextVisitor,closeShop,openShop,quoteOffer,confirmOffer,acceptCommission,quoteCommission,confirmCommission,quoteUnpack,confirmUnpack} from './shop.js';
 
@@ -31,7 +31,7 @@ const coords=el=>el?.closest('.slot')?{boardId:el.closest('.slot').dataset.board
 const artImg=(category,name,cls='')=>{
  const sprite=atlasSprite(category,name);
  if(!sprite)return '<img class="game-art '+cls+'" src="'+artUrl(category,name)+'" alt="" draggable="false">';
- return '<span class="game-art atlas-sprite '+cls+'" aria-hidden="true" style="background-image:url('+sprite.url+');background-position:'+sprite.x+'% '+sprite.y+'%"></span>';
+ return '<span class="game-art atlas-sprite '+cls+'" aria-hidden="true" style="background-image:url('+sprite.url+');background-position:'+sprite.x+'% '+sprite.y+'%;background-size:'+(sprite.size??400)+'% '+(sprite.size??400)+'%"></span>';
 };
 const itemVisual=p=>p&&itemArt[p.id]?artImg('items',itemArt[p.id]):p?.icon??'';
 const sceneVisual=cell=>{const key=sceneArt(cell);return key?artImg(key==='clean-plate'?'items':'props',key,'scenery-art'):cell.kind==='terrain'?'':cell.icon;};
@@ -150,7 +150,7 @@ function renderShop(){
   $('trade').classList.toggle('tool-visit',toolsOpen);
   $('trade').classList.toggle('shop-closed',!v&&!toolsOpen);
   $('scene-tools').setAttribute('aria-expanded',String(toolsOpen));
-  $('scene-tools').innerHTML=toolsOpen?'<span aria-hidden="true">↩</span>':'<span aria-hidden="true">⚒</span>';
+  $('scene-tools').innerHTML=toolsOpen?'<span aria-hidden="true">↩</span>':'<span class="tool-sign-art" aria-hidden="true">'+itemVisual(items.axe)+'</span>';
   $('scene-tools').setAttribute('aria-label',toolsOpen?'返回交易櫃檯':'前往常設工具店');
   $('shop-day').dataset.open=String(state.open);
   $('closed-shop').hidden=!!v||toolsOpen;
@@ -158,10 +158,10 @@ function renderShop(){
     document.querySelector('.sale-section').hidden=v.role!=='買家';
     document.querySelector('.offer-section').hidden=v.role!=='賣家';
     $('visitor-icon').textContent=v.icon;
-    const portrait=importantPeople[v.id]?.portrait;
+    const portrait=visitorArt(v);
     const portraitRoot=$('visitor-portrait');
     const transient=!importantPeople[v.id];
-    portraitRoot.innerHTML=portrait?'<img alt="" src="'+new URL('./art/'+portrait,import.meta.url).href+'">':transient?(v.id==='secondhand'?'<img class="passing-portrait" alt="" src="'+new URL('./art/secondhand-v1.webp',import.meta.url).href+'">':'<div class="passing-bust '+(v.role==='賣家'?'merchant':'')+'" aria-hidden="true"><i></i><b></b></div>'):'<span class="placeholder-portrait">'+v.icon+'</span>';
+    portraitRoot.innerHTML='<img class="'+(transient?'passing-portrait':'')+'" alt="" src="'+new URL('./art/'+portrait,import.meta.url).href+'">';
     portraitRoot.classList.toggle('has-art',!!portrait||transient);
     portraitRoot.classList.toggle('passing',transient);
     $('buyer-name').textContent=v.name;
@@ -662,7 +662,7 @@ for(const [proxy,target] of [['scene-tools','tool-toggle'],['scene-news','newspa
 $('scene-map').addEventListener('click',()=>{
   if(reading||state.scene!=='shop')return;
   const choices=[{id:'bay',icon:'⚓',text:'沿岸的漁撈與漂流雜物。',examples:['R1','hook','shell','glass','B1']},{id:'warehouse',icon:'📦',text:'貨倉裡的舊貨與古物。',examples:['A1','D1','C1','B1','figureMold']}];
-  $('destination-cards').innerHTML=choices.map(c=>'<button class="destination-card" data-map="'+c.id+'"><span class="destination-art '+c.id+'" aria-hidden="true" style="background-image:url('+mapUrl(c.id)+')">'+artImg('props',c.id==='bay'?'boat':'crate')+'</span><span class="destination-copy"><strong>'+maps[c.id].name+'</strong><small>'+c.text+'</small><span class="destination-loot">'+c.examples.map(id=>'<span>'+items[id].icon+' '+esc(items[id].name)+'</span>').join('')+'</span></span><span class="go-label">前往</span></button>').join('');
+  $('destination-cards').innerHTML=choices.map(c=>'<button class="destination-card" data-map="'+c.id+'"><span class="destination-art '+c.id+'" aria-hidden="true" style="background-image:url('+mapUrl(c.id)+')">'+artImg('props',c.id==='bay'?'boat':'crate')+'</span><span class="destination-copy"><strong>'+maps[c.id].name+'</strong><small>'+c.text+'</small><span class="destination-loot">'+c.examples.map(id=>'<span class="destination-loot-item">'+itemVisual(items[id])+esc(items[id].name)+'</span>').join('')+'</span></span><span class="go-label">前往</span></button>').join('');
   $('map-dialog').showModal();
 });
 $('destination-cards').addEventListener('click',e=>{
