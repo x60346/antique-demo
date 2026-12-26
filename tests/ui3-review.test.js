@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {newGame,quickTransfer,enterBay,sceneCell,setPacking,returnShip} from '../src/game.js';
+import {newGame,quickTransfer,defaultPurchaseBoard,enterBay,sceneCell,setPacking,returnShip} from '../src/game.js';
 import {at,makeInstance} from '../src/engine.js';
 import {visitors} from '../src/shop-data.js';
 import {readInventory,memoryText} from '../src/memory.js';
@@ -41,4 +41,16 @@ test('short memory is a fragment and old saved text is shortened too',()=>{
  const s=readInventory(newGame(),ref('cabin',0));
  assert.ok(memoryText(s.instance).length<=28);
  assert.equal(memoryText({...s.instance,memoryText:'工匠將小人偶翻過來，在底座刻上自己的姓名，又補了一筆赤色顏料。'}),'工匠在小人偶底座刻下姓名。');
+});
+test('default quick purchase prioritizes cabin for goods, bag for tools, then uses the other board',()=>{
+ const s=newGame();
+ assert.equal(defaultPurchaseBoard(s,'offer'),'cabin');
+ assert.equal(defaultPurchaseBoard(s,'tool'),'bag');
+ s.boards.cabin.slots.fill(makeInstance('R1','test'));
+ assert.equal(defaultPurchaseBoard(s,'offer'),'bag');
+ s.boards.bag.slots.fill(makeInstance('R1','test'));
+ assert.equal(defaultPurchaseBoard(s,'offer'),null);
+ assert.equal(defaultPurchaseBoard(s,'tool'),null);
+ s.boards.cabin.slots[0]=null;
+ assert.equal(defaultPurchaseBoard(s,'tool'),'cabin');
 });

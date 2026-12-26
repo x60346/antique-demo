@@ -199,7 +199,6 @@ body.exploring[data-map="storage"]{background:linear-gradient(145deg,#d6cab5,#b6
 .reading .game-layout .board .grid .slot.occupied{background:#4c486b!important}
 .reading .game-layout .board .grid .slot .icon,.reading #trade .offer .offer-icon{filter:none!important;opacity:1!important}
 .reading .slot.memory-seen::after{color:#fff;text-shadow:0 1px 2px #211632}
-#item-popover.pinned #transfer-item{pointer-events:auto;min-width:40px;padding:4px 10px}
 .commission-log{display:flex;align-items:center;gap:14px}
 #commission-log-item{width:76px;height:76px;display:grid;place-items:center;flex:none}
 #commission-log-item .game-art{width:70px;height:70px}
@@ -210,3 +209,39 @@ body.exploring[data-map="storage"]{background:linear-gradient(145deg,#d6cab5,#b6
 #item-popover.pinned .detail-actions:has(button:not([hidden])){display:flex;gap:6px}
 .reading.shop-scene #trade .offer:hover,.reading.shop-scene #trade .offer:focus,.reading.shop-scene #trade .offer:focus-visible{background:#51466e!important;border-color:#c5b8ea!important}
 .reading #trade .offer .offer-name{background:transparent!important}
+
+
+/* PC purchase flow: price tags are the direct action, the card is for inspection/drag. */
+.shop-scene #trade .offers .offer button.offer-buy{
+  cursor:pointer;min-height:27px;padding:4px 12px;border:1px solid #bba26d;
+  background:#eeddb0;color:#6a512a;border-radius:7px;font:inherit;font-size:14px;
+  font-weight:750;line-height:1.15;box-shadow:0 1px 1px #8d73422e;
+}
+.shop-scene #trade .offers .offer button.offer-buy:hover:not(:disabled),
+.shop-scene #trade .offers .offer button.offer-buy:focus-visible{background:#fff0bf;border-color:#8c7040;outline:2px solid #c09d55;outline-offset:1px}
+.shop-scene #trade .offers .offer button.offer-buy:active:not(:disabled){transform:translateY(1px)}
+.reading.shop-scene #trade .offer button.offer-buy:disabled{opacity:1;cursor:help;pointer-events:none}
+
+/* Keep global capability on the left playfield and the accepted commission on the bag. */
+.game-layout .board{position:relative}
+#read-toggle.board-tool{position:absolute;z-index:5;top:12px;left:12px;display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;border-radius:12px;background:#ede7f5;color:#65557d;border:1px solid #aba1b9;box-shadow:0 2px 4px #44394b30}
+.exploring #read-toggle.board-tool{left:auto;right:12px}
+#read-toggle.board-tool[aria-pressed=true]{background:#514366;color:#fff4ff;border-color:#d2bff0;box-shadow:0 0 0 2px #d2bff0}
+#read-toggle.board-tool:hover{background:#ded2ef}
+#read-toggle.board-tool[aria-pressed=true]:hover{background:#625079}
+#commission-open.commission-slip{position:absolute;top:12px;left:12px;z-index:5;display:flex;align-items:center;gap:6px;padding:5px 9px 5px 7px;min-height:34px;background:#ffefd0;border:1px solid #b9a075;border-radius:5px 5px 9px 5px;color:#5c573e;box-shadow:1px 2px 4px #5b493526;font-size:13px;font-weight:700;transform:rotate(-3deg)}
+#commission-open.commission-slip[hidden]{display:none}
+#commission-open.commission-slip:hover{background:#fff8e9;transform:rotate(0deg)}
+.slip-art{width:15px;height:20px;display:flex;flex-direction:column;justify-content:center;gap:3px;border:1px solid #b99b67;background:#fdf4df;border-radius:2px;padding:3px}
+.slip-art i{height:1px;background:#9d8964;display:block}
+.shop-scene .board[data-board="cabin"]{padding-left:64px;padding-right:64px}
+.game-layout .board[data-board="bag"]:has(#commission-open:not([hidden])){padding-top:54px}
+@media(max-width:1049px),(max-height:639px){.shop-scene .board[data-board="cabin"]{padding-left:58px;padding-right:12px}}
+/* Top-center notice does not reflow the playfield or intercept input. */
+.game-bottom #feedback{top:10px;bottom:auto;z-index:90;max-width:min(560px,46vw);font-size:15px;line-height:1.4;padding:10px 16px}
+.game-bottom #feedback.success{border-color:#87a590}
+.game-bottom #feedback.error{border-color:#be8a75;background:#fff2e4}
+/* The companion belongs to the exploration scene, not the currency/menu group. */
+.exploring .board[data-board="explore"] #explore-companion{position:absolute;z-index:7;right:69px;top:10px}
+.exploring .board[data-board="explore"] #explore-companion .companion-bubble{max-width:min(385px,calc(100vw - 426px))}
+@media(max-width:1049px){.exploring .board[data-board="explore"] #explore-companion .companion-bubble{max-width:clamp(150px,28vw,310px)}}

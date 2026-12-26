@@ -142,3 +142,11 @@ export function quickTransfer(state,from){
   const outcome=gameDrop(state,from,{boardId,index});
   return {...outcome,message:outcome.kind==='move'?'已移至'+state.boards[boardId].name+'。':outcome.message};
 }
+
+
+// One-click purchases choose a sensible default, never overwrite an item.
+export function defaultPurchaseBoard(state,kind){
+  if(!isShop(state))return null;
+  const order=kind==='tool'?['bag','cabin']:['cabin','bag'];
+  return order.find(id=>state.boards[id].slots.includes(null))??null;
+}
