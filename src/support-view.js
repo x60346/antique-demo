@@ -20,8 +20,8 @@ export function issueNeighbor(state,issue,offset){
   const all=editions(state),index=all.indexOf(issue);
   return index<0?null:all[index+offset]??null;
 }
-export function commissionMatches(state){
+export function commissionMatches(state,request=commission){
   return ['cabin','bag'].flatMap(boardId=>state.boards[boardId].slots.flatMap((i,index)=>
-    i?.itemId===commission.itemId&&items[i.itemId].level===commission.level&&commission.sources.includes(i.source)&&!i.locked&&!isRisky(i)
+    i?.itemId===request.itemId&&(items[i.itemId].level??null)===request.level&&request.sources.includes(i.source)&&!i.locked&&!isRisky(i)
     ?[{boardId,index,instanceId:i.instanceId}]:[]));
 }

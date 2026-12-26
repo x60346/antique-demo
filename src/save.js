@@ -29,6 +29,8 @@ function validate(s){
   for(const k of ['news','pendingNews','gifts','roomCollection','shipCollection','knownRecipes','knownInteractions','soldOffers'])if(!Array.isArray(s[k]))throw Error('存檔進度不完整。');
   for(const k of ['offerReads','toolStock','toolReads','port'])if(!object(s[k]))throw Error('存檔進度不完整。');
   if(!['available','accepted','completed'].includes(s.commissionStatus)||!['security','economy','modernization'].every(k=>integer(s.port[k])&&s.port[k]<=100)||s.open&&s.visitorIndex>=dayVisitors(s).length)throw Error('存檔營業資料不完整。');
+  if(s.commissionStatuses!==undefined&&(!object(s.commissionStatuses)||!Object.values(s.commissionStatuses).every(v=>['available','accepted','completed'].includes(v))))throw Error('委託進度不完整。');
+  if(s.inquiries!==undefined&&(!object(s.inquiries)||!object(s.inquiries.items)||!object(s.inquiries.visits)||!Object.values(s.inquiries.items).every(v=>typeof v==='string')||!Object.values(s.inquiries.visits).every(v=>object(v)&&Object.values(v).every(x=>typeof x==='string'))))throw Error('詢問紀錄不完整。');
   return s;
 }
 export function encodeSave(state,ui={},now=new Date()){

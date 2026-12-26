@@ -40,3 +40,45 @@ test('commission note uses exact source, level, safety and lock constraints',()=
  assert.deepEqual(commissionMatches(s).map(i=>i.instanceId),['bay','hut2']);
  assert.equal(s.boards.bag.slots[0].instanceId,'bay');
 });
+
+import {activeVisitor,visitOffers,acceptCommission,quoteCommission,confirmCommission,quoteOffer,confirmOffer} from '../src/shop.js';
+import {dayVisitors} from '../src/world.js';
+import {commissions,commissionStatus} from '../src/shop-data.js';
+import {askCargo,askIdentity,knownInquiry,identityRecord} from '../src/inquiry.js';
+import {encodeSave,decodeSave} from '../src/save.js';
+const go=(s,id)=>({...s,visitorIndex:dayVisitors(s).indexOf(id)});
+test('multiple commissions accept independently, save and complete in any order',()=>{
+ let s=go(newGame(),'commissioner');const [a,b]=commissions;
+ s=acceptCommission(s,a.id).state;s=acceptCommission(s,b.id).state;
+ assert.equal(commissionStatus(s,a.id),'accepted');assert.equal(commissionStatus(s,b.id),'accepted');
+ s=decodeSave(encodeSave(s)).state;
+ s.boards.bag.slots[0]=makeInstance('figureMold','mold',{source:'warehouse'});
+ s.boards.bag.slots[1]=makeInstance('B1','boat',{source:'bay'});
+ assert.equal(commissionMatches(s,b).length,1);
+ const ref={boardId:'bag',index:0},q=quoteCommission(s,ref,b.id);
+ assert.equal(q.kind,'commission-quote');s=confirmCommission(s,q).state;
+ assert.equal(commissionStatus(s,a.id),'accepted');assert.equal(commissionStatus(s,b.id),'completed');
+ assert.equal(confirmCommission(s,q).state,s);
+ s=confirmCommission(s,quoteCommission(s,{boardId:'bag',index:1},a.id)).state;
+ assert.equal(commissionStatus(s,a.id),'completed');assert.equal(commissionStatus(s,b.id),'completed');
+});
+test('cargo testimony differs for equal-price plates, is remembered after purchase and does not read memory',()=>{
+ let s=go(newGame(),'secondhand');const [a,b]=visitOffers(s);
+ assert.equal(a.price,b.price);
+ const one=askCargo(s,a.offerId);const two=askCargo(one.state,b.offerId);
+ assert.notEqual(one.reply,two.reply);assert.equal(one.fresh,true);assert.equal(askCargo(two.state,a.offerId).fresh,false);
+ s=confirmOffer(two.state,quoteOffer(two.state,a.offerId,'bag')).state;
+ const inst=s.boards.bag.slots[0];assert.equal(inst.memoryRead,false);assert.equal(knownInquiry(s,inst.instanceId),one.reply);
+ assert.equal(knownInquiry(decodeSave(encodeSave(s)).state,inst.instanceId),one.reply);
+});
+test('identity questioning gives indirect different testimony, never changes inspection state',()=>{
+ let s=go(openShop(closeShop(newGame()).state).state,'inspector');assert.equal(activeVisitor(s).id,'inspector');
+ let a=askIdentity(s,'records');assert.equal(a.fresh,true);assert.equal(a.state.inspectionDone,s.inspectionDone);
+ assert.match(a.reply,/登錄號碼/);assert.equal(identityRecord(a.state).records,a.reply);
+ let b=askIdentity(go(a.state,'proxy'),'records');assert.notEqual(b.reply,a.reply);assert.equal(b.fresh,true);
+});
+test('previous save with no added fields loads and still supports a second request',()=>{
+ let s=go(newGame(),'commissioner');delete s.commissionStatuses;delete s.inquiries;
+ s=decodeSave(encodeSave(s)).state;s=acceptCommission(s,commissions[1].id).state;
+ assert.equal(commissionStatus(s,commissions[1].id),'accepted');
+});

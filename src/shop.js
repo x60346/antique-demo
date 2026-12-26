@@ -2,7 +2,7 @@ import {items} from './data.js';
 import {at,discard,makeInstance} from './engine.js';
 import {dayVisitors,updateWorldDay,isRisky,flowLabel,demandBonus,adjustPort,queueSaleNews,pendingNewsCount,newsStock} from './world.js';
 import {maps} from './game-data.js';
-import {shopConfig,visitors,commission} from './shop-data.js';
+import {shopConfig,visitors,commission,commissions,commissionStatus} from './shop-data.js';
 
 const invalid=(state,message)=>({kind:'invalid',state,message});
 const result=(state,kind,message)=>({state,kind,message});
@@ -90,23 +90,29 @@ export function confirmSale(state,quote){
   return result(next,'sale','成交：販售 '+items[fresh.itemId].name+'，取得 '+fresh.price+' 金錢。'+(inst.stolen?' 港區治安下降。':'')+newsNotice);
 
 }
-export function acceptCommission(state){
-  if(activeVisitor(state)?.id!==commission.customerId||state.commissionStatus!=='available')return invalid(state,'目前沒有可接受的委託。');
-  return result({...state,commissionStatus:'accepted'},'commission','已接受「'+commission.name+'」。可於收藏家來訪時交付，尚無期限。');
+const setCommissionStatus=(s,c,status)=>c.id===commission.id?{...s,commissionStatus:status}:{...s,commissionStatuses:{...s.commissionStatuses,[c.id]:status}};
+export function acceptCommission(state,id=commission.id){
+  const c=commissions.find(c=>c.id===id);
+  if(!c||activeVisitor(state)?.id!==c.customerId||commissionStatus(state,id)!=='available')return invalid(state,'目前沒有可接受的委託。');
+  return result(setCommissionStatus(state,c,'accepted'),'commission','已接受「'+c.name+'」。');
 }
-export function quoteCommission(state,ref){
-  if(activeVisitor(state)?.id!==commission.customerId||state.commissionStatus!=='accepted')return invalid(state,'請先接受委託，並在收藏家來訪時交付。');
+export function quoteCommission(state,ref,id=commission.id){
+  const c=commissions.find(c=>c.id===id);
+  if(!c||activeVisitor(state)?.id!==c.customerId||commissionStatus(state,id)!=='accepted')return invalid(state,'請先接受委託，並在委託人來訪時交付。');
   const inst=ownedBoard(ref?.boardId)?at(state,ref):null;
-  if(!inst||inst.locked||isRisky(inst)||inst.itemId!==commission.itemId||items[inst.itemId].level!==commission.level)return invalid(state,'需求不符：需要可出售的 Lv.1 小漁船模型。');
-  if(!commission.sources.includes(inst.source))return invalid(state,'來源不符：需要從沿岸漁灣或漁具小屋取得的船模。');
-  return {kind:'commission-quote',visitKey:visitKey(state),ref:{...ref},instanceId:inst.instanceId,price:commission.price};
+  if(!inst||inst.locked||isRisky(inst)||inst.itemId!==c.itemId||(items[inst.itemId].level??null)!==c.level)return invalid(state,'需求不符：需要'+items[c.itemId].name+'。');
+  if(!c.sources.includes(inst.source))return invalid(state,'來源不符：需要從'+c.description+'取得。');
+  return {kind:'commission-quote',commissionId:id,visitKey:visitKey(state),ref:{...ref},instanceId:inst.instanceId,price:c.price};
 }
 export function confirmCommission(state,quote){
   if(quote?.kind!=='commission-quote')return invalid(state,'沒有待確認的委託交付。');
-  const fresh=quoteCommission(state,quote.ref);
+  const c=commissions.find(c=>c.id===(quote.commissionId??commission.id));
+  if(!c)return invalid(state,'委託不存在。');
+  const fresh=quoteCommission(state,quote.ref,c.id);
   if(fresh.kind!=='commission-quote'||fresh.visitKey!==quote.visitKey||fresh.instanceId!==quote.instanceId||fresh.price!==quote.price)return invalid(state,'交付條件已改變，請重新確認。');
   const removed=discard(state,quote.ref);
-  return result(adjustPort({...removed.state,cash:state.cash+fresh.price,sales:state.sales+1,commissionStatus:'completed',shipCollection:[...state.shipCollection,{name:'收藏家的感謝明信片',icon:'✉️',note:'收藏家為尋回指定船模致謝。這是紀念物，不是販售庫存。'}]},{economy:3}),'commission','完成「'+commission.name+'」，取得 '+fresh.price+' 金錢。');
+  const souvenir=c.id===commission.id?{name:'收藏家的感謝明信片',icon:'✉️',note:'收藏家為尋回指定船模致謝。這是紀念物，不是販售庫存。'}:null;
+  return result(adjustPort(setCommissionStatus({...removed.state,cash:state.cash+fresh.price,sales:state.sales+1,shipCollection:souvenir?[...state.shipCollection,souvenir]:state.shipCollection},c,'completed'),{economy:3}),'commission','完成「'+c.name+'」，取得 '+fresh.price+' 金錢。');
 }
 export function quoteUnpack(state,ref){
   if(!onShip(state)||!ownedBoard(ref?.boardId))return invalid(state,'請在船上整理貨物時拆包。');

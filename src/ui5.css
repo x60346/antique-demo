@@ -131,3 +131,85 @@
  .collection-room{grid-template-columns:1fr}
  .voyage-shelf{min-height:112px}
 }
+
+/* UI-5 review: the counter owns a finite area. No content may enter the boards. */
+.shop-scene #trade .visitor-content{bottom:5%;overflow:visible}
+.shop-scene #trade .visitor-content .visitor-top{flex:0 0 auto;max-height:60%;overflow:auto;overscroll-behavior:contain}
+.shop-scene #trade .visitor-content .visitor-grid,.shop-scene #trade .visitor-panel:has(.offer-section:not([hidden])) .visitor-content .visitor-grid{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;margin-top:auto;padding-bottom:3px}
+.shop-scene #trade .visitor-content .visitor-grid:has(.offer-section:not([hidden])){margin-top:0}
+.shop-scene #trade #offers{grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:6px;padding:7px;box-shadow:none}
+.shop-scene #trade #offers .offer{padding:6px 3px;gap:2px;min-height:91px}
+.shop-scene #trade #offers .offer .offer-icon{width:clamp(36px,4.5vh,55px);height:clamp(36px,4.5vh,55px);font-size:clamp(25px,4vh,42px);padding:0}
+.shop-scene #trade #offers .offer .offer-name{font-size:12px;word-break:normal}
+.shop-scene #trade #offers .offer .offer-meta{margin-top:auto}
+.shop-scene #trade .cargo-ask{display:none;position:absolute;top:4px;left:4px;width:23px;height:23px;min-height:23px;padding:0;z-index:2;border:1px solid #a49a78;background:#fff5d7;color:#676047;box-shadow:none;border-radius:50%;font-size:13px;font-weight:800}
+.shop-scene #trade .chatting .cargo-ask{display:grid;place-items:center}
+.shop-scene #trade .cargo-ask.asked,#chat-topics button.asked{background:#dbe5cf;color:#476c55;border-color:#7a9c86}
+#chat-topics button.asked::after{content:' ✓';font-weight:800}
+.testimony{border-left:2px solid #b0a061;padding-left:8px;margin-top:8px;color:#5d684d}
+.testimony strong{font-size:12px}.testimony p{margin:4px 0 0!important}
+.reading .testimony{color:var(--vision-ink)}
+/* The paper is newsprint: a dense masthead, divided columns, ink-only printing, folded edges. */
+#news-dialog{width:min(820px,calc(100vw - 32px));border-radius:0;border:1px solid #98866a;box-shadow:5px 6px 0 #ddcfaf,7px 9px 0 #a99b7d,0 22px 45px #19261e75;background:#e9ddc0;color:#40372b}
+#news-dialog .paper{padding:18px 35px 30px;background:repeating-linear-gradient(0deg,#75654506 0 1px,transparent 1px 4px),linear-gradient(90deg,transparent 48.8%,#8d765717 49.8%,#fff7df58 50.1%,transparent 51%),#eee6d0}
+.paper-masthead{border-top:5px double #4e4432;border-bottom:5px double #4e4432;padding:6px 0 0;margin-bottom:14px}
+.paper-masthead h2{font:bold clamp(40px,6vw,72px)/.95 Georgia,'Times New Roman',serif;letter-spacing:-.06em;color:#332d24;margin:12px 25px 6px}
+.paper-masthead h3{font-family:serif;letter-spacing:.5em;margin:5px 0 12px;color:#332d24}
+.paper-edition{font-family:serif;color:#4f4533;font-size:12px;padding:4px 0}
+.paper-issue{border-top:1px solid #5e513d;justify-content:space-between;padding:4px 0;gap:5px;font-family:serif}
+.paper-issue .page-turn{border:0;background:transparent;border-radius:0}
+#news-articles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px;align-items:start}
+#news-articles .news-article{border-bottom:1px solid #796b54;padding:12px 0 14px}
+#news-articles .news-article:nth-child(2n){border-right:1px solid #8f8064;padding-right:15px}
+#news-articles .news-article:first-child{grid-column:1/-1;border-bottom:3px double #6e604b;padding-bottom:16px}
+#news-articles .news-article:first-child h3{font-size:clamp(26px,3vw,38px);color:#322c22;margin:3px 0 10px;letter-spacing:.01em}
+#news-articles .news-article h3{font-family:'Noto Serif TC','Songti TC',Georgia,serif;font-size:23px;color:#382d21;line-height:1.2}
+.news-kicker{font-family:serif;font-weight:500;color:#5f513b;border-bottom:1px solid #b4a68c;padding-bottom:3px}
+.news-kicker .news-period{border:0;color:#6c5d45}
+.news-story{display:block;overflow:hidden}
+.news-illustration{float:left;width:76px;height:76px;margin:0 10px 5px 0;background:#d7ccb0;border:1px solid #74664c;border-radius:0;font-size:40px}
+.news-illustration .game-art{filter:grayscale(1) sepia(.45) contrast(1.14);mix-blend-mode:multiply}
+#news-articles .news-article:first-child .news-illustration{width:120px;height:115px}
+#news-articles .news-story p{font-family:'Noto Serif TC','Songti TC',serif;font-size:15px;line-height:1.75;text-align:justify;color:#40372b}
+#news-articles .news-article:first-child .news-story p{column-count:2;column-gap:20px;column-rule:1px solid #ac9d80}
+#news-articles .news-effect{background:transparent;border:1px solid #a79a7d;border-radius:0;color:#50432d;padding:5px 8px;font-family:serif}
+.effect-mark{color:#574532}
+.port-summary{border-top:4px double #695a43;margin-top:18px}
+.port-summary h3{font-family:serif;color:#453b2c}
+.port-meter meter::-webkit-meter-optimum-value{background:#6c604a;border-radius:0}
+.port-meter strong{color:#463d30}
+/* Physical stamped request forms, shown as separate sheets. */
+#commission-dialog{width:min(750px,calc(100vw - 32px));background:#ccb78f;border:1px solid #9e8965;border-radius:5px}
+.commission-letter{border:0;padding:19px 22px;background:repeating-linear-gradient(135deg,#a68b6110 0 1px,transparent 1px 8px),#d9c9a7}
+.commission-letter .dialog-title{border:0;margin-bottom:10px}
+.commission-log-list,.commission-requests{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.request-sheet{position:relative;background:#fcf1d5;border:1px solid #ae9b75;border-radius:1px;padding:12px;box-shadow:2px 3px 0 #9b815b55;color:#564730;min-width:0}
+.request-sheet::before{content:'';position:absolute;inset:4px;border:1px solid #c8b68d;pointer-events:none}
+.request-sheet header{display:flex;justify-content:space-between;align-items:center;border-bottom:3px double #a48b62;margin-bottom:8px;padding-bottom:4px;font:700 18px/1.1 serif;letter-spacing:.16em}
+.request-stamp{font:bold 11px/1 serif;letter-spacing:.08em;border:2px solid #9f5144;color:#9f5144;padding:4px 6px;transform:rotate(-7deg);white-space:nowrap}
+.request-stamp.accepted{color:#577460;border-color:#577460}
+.request-body{display:flex;align-items:center;gap:8px;min-width:0}
+.request-body .commission-item{width:58px;height:58px;font-size:29px;border:none;border-radius:0;background:#dfd2ad50;flex:none}
+.request-fields{flex:1;min-width:0;font-size:14px}
+.request-fields strong{display:block;font:700 16px/1.3 serif}
+.request-rule{border-bottom:1px solid #c2af8a;padding:4px 0;font-size:12px;line-height:1.2}
+.request-rule>span:first-child{font-weight:700;color:#8b7653;margin-right:5px}
+.request-rule .coin-icon{width:12px;height:12px}
+.request-sheet footer{display:flex;align-items:end;justify-content:space-between;gap:5px;margin-top:9px;font-size:12px}
+.request-sheet footer small{display:block;color:#877457;font-size:11px}
+.request-sheet footer b{color:#53705b;font-size:13px}
+.request-sheet footer button{font-size:12px;padding:4px 6px;min-height:27px}
+.shop-scene #trade .commission-card .request-sheet{padding:9px}
+.shop-scene #trade .commission-card .commission-item{width:43px;height:43px}
+.shop-scene #trade .commission-card .request-sheet header{font-size:15px;margin-bottom:5px}
+.shop-scene #trade .commission-card .request-fields strong{font-size:13px}
+.shop-scene #trade .commission-card .request-rule{font-size:11px;padding:3px 0}
+.shop-scene #trade .commission-card .request-sheet footer{margin-top:5px}
+#commission-count{font-size:12px;background:#8e6a40;color:#fff6e6;border-radius:50%;min-width:18px;text-align:center}
+@media(max-width:750px){.commission-log-list,.commission-requests{grid-template-columns:1fr}#news-articles .news-article:first-child .news-story p{column-count:1}#news-articles .news-article:nth-child(2n){border-right:0}}
+.shop-scene #trade .chatting .offer.inquiry-focus{outline:2px solid #799781;outline-offset:-2px;background:#e9efdb}
+.shop-scene #trade .visitor-content .visitor-top{overflow-x:hidden;overflow-y:auto}
+.shop-scene #trade .visitor-content .visitor-top::after{display:none}
+.shop-scene #trade .offers .offer button.cargo-ask{width:23px;min-width:23px;height:23px;min-height:23px;margin:0;padding:0;line-height:1}
+.request-body .commission-item{display:grid;place-items:center}
+.request-body .commission-item .offer-level{position:absolute;bottom:3px;right:3px;background:#506e67;color:#fff;border-radius:3px;font-size:11px;padding:1px 4px}

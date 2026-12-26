@@ -20,7 +20,7 @@ export const nextMapId=state=>currentMap(state)?.next??null;
 export const canAdvance=state=>!isShop(state)&&!state.packing&&!!currentMap(state)?.objects.some(obj=>obj.entrance&&mapUsed(state,obj.id));
 
 export function newGame(){
-  return {...createState('mvp'),...initialWorld(),scene:'shop',cash:economy.startingCash,visits:0,sales:0,packing:false,mapObjects:null,mapId:null,day:1,open:true,visitorIndex:0,soldOffers:[],offerReads:{},toolStock:{},toolReads:{},commissionStatus:'available'};
+  return {...createState('mvp'),...initialWorld(),scene:'shop',cash:economy.startingCash,visits:0,sales:0,packing:false,mapObjects:null,mapId:null,day:1,open:true,visitorIndex:0,soldOffers:[],offerReads:{},toolStock:{},toolReads:{},commissionStatus:'available',commissionStatuses:{},inquiries:{items:{},visits:{}}};
 }
 export function sceneCell(state,ref){
   if(ref?.boardId!=='explore'||!state.boards.explore)return null;
