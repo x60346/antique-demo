@@ -235,7 +235,7 @@ body.exploring[data-map="storage"]{background:linear-gradient(145deg,#d6cab5,#b6
 .slip-art{width:15px;height:20px;display:flex;flex-direction:column;justify-content:center;gap:3px;border:1px solid #b99b67;background:#fdf4df;border-radius:2px;padding:3px}
 .slip-art i{height:1px;background:#9d8964;display:block}
 .shop-scene .board[data-board="cabin"]{padding-left:64px;padding-right:64px}
-.game-layout .board[data-board="bag"]:has(#commission-open:not([hidden])){padding-top:54px}
+/* Commission tab is positioned on the rim and never changes the grid geometry. */
 @media(max-width:1049px),(max-height:639px){.shop-scene .board[data-board="cabin"]{padding-left:58px;padding-right:12px}}
 /* Top-center notice does not reflow the playfield or intercept input. */
 .game-bottom #feedback{top:10px;bottom:auto;z-index:90;max-width:min(560px,46vw);font-size:15px;line-height:1.4;padding:10px 16px}

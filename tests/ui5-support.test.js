@@ -82,3 +82,23 @@ test('previous save with no added fields loads and still supports a second reque
  s=decodeSave(encodeSave(s)).state;s=acceptCommission(s,commissions[1].id).state;
  assert.equal(commissionStatus(s,commissions[1].id),'accepted');
 });
+
+import {inquiryJournal} from '../src/inquiry.js';
+test('inquiry notebook keeps the item and visitor labels after the visit and save',()=>{
+ let s=go(newGame(),'secondhand'),o=visitOffers(s)[0];
+ s=askCargo(s,o.offerId).state;s=askIdentity(s,'occupation').state;
+ s=go(s,'collector');s=decodeSave(encodeSave(s)).state;
+ const log=inquiryJournal(s);
+ assert.equal(log.cargo[0].name,'彩釉小盤');
+ assert.equal(log.cargo[0].visitor,'二手古物商');
+ assert.equal(log.people[0].name,'二手古物商');
+ assert.equal(log.people[0].answers[0].question,'平時做什麼？');
+});
+test('older inquiry maps still display saved testimony without context',()=>{
+ let s=go(newGame(),'secondhand');const offer=visitOffers(s)[0];
+ s=askCargo(s,offer.offerId).state;s=askIdentity(s,'records').state;
+ delete s.inquiries.itemContext;delete s.inquiries.visitContext;
+ s=decodeSave(encodeSave(s)).state;
+ const log=inquiryJournal(s);
+ assert.equal(log.cargo[0].name,'彩釉小盤');assert.equal(log.people[0].name,'二手古物商');
+});

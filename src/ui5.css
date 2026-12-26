@@ -213,3 +213,69 @@
 .shop-scene #trade .offers .offer button.cargo-ask{width:23px;min-width:23px;height:23px;min-height:23px;margin:0;padding:0;line-height:1}
 .request-body .commission-item{display:grid;place-items:center}
 .request-body .commission-item .offer-level{position:absolute;bottom:3px;right:3px;background:#506e67;color:#fff;border-radius:3px;font-size:11px;padding:1px 4px}
+
+/* UI-5 review: text remains ink-on-paper in normal mode, and ink is never filtered. */
+.shop-scene #trade .offers .offer .offer-name{font-size:clamp(13px,1vw,16px);font-weight:750;color:#324d45;line-height:1.3;min-height:1.3em}
+.shop-scene #trade #offers{grid-template-columns:repeat(auto-fit,minmax(92px,1fr))}
+.shop-scene #trade #offers .offer{--merch-icon-size:clamp(38px,5vh,60px);grid-template-rows:var(--merch-icon-size) minmax(1.3em,auto) auto;min-height:0}
+.shop-scene #trade #offers .offer .offer-icon{width:var(--merch-icon-size);height:var(--merch-icon-size)}
+.shop-scene #trade #offers .offer .offer-meta{font-size:14px;color:#634719;min-height:26px}
+.shop-scene #trade .visitor-content .visitor-top #buyer-dialogue{color:#344d43;font-size:clamp(14px,1.15vw,17px)}
+.shop-scene #trade .visitor-content .visitor-top #chat-reply{color:#263e31;font-size:clamp(14px,1.1vw,16px);line-height:1.5}
+#chat-topics button{color:#304b40;font-size:13px}
+#item-popover,#item-popover .details,#item-popover .item-detail h4,#item-popover .item-detail p{color:#2f453d}
+#item-popover .testimony{background:#e8ead7;color:#324b36;border-left:3px solid #82976b;padding:7px 9px;margin-top:8px}
+#item-popover .testimony strong,#item-popover .testimony p{color:#324b36}
+#item-popover .memory-record p,#item-popover .memory-record strong{color:#413653}
+#item-popover .item-detail>div{overflow-wrap:anywhere}
+#item-popover .item-detail{align-items:flex-start}
+.reading.shop-scene #trade .visitor-content .visitor-top #buyer-dialogue,.reading.shop-scene #trade .visitor-content .visitor-top #chat-reply{color:#fff6e0}
+.reading.shop-scene #trade .offers .offer .offer-name,.reading.shop-scene #trade #offers .offer .offer-meta{color:#fff5e7!important}
+.reading.shop-scene #trade .chatting .offer.inquiry-focus{background:#475977;outline-color:#f5ce79}
+.reading .request-sheet,.reading .request-sheet strong,.reading .request-sheet footer{color:#443523}
+.reading .request-sheet button:disabled{background:#dfd0b7!important;color:#5e503b!important;border-color:#a9987d!important;opacity:1!important}
+.reading .game-bottom #feedback,.reading .game-bottom #feedback #message{color:#fff5e2;background:#34344a}
+.request-sheet footer,.request-sheet .request-rule{color:#4d412d}
+.request-sheet .request-rule>span:first-child{color:#6f5b3c}
+#read-toggle.board-tool kbd{position:absolute;bottom:-8px;right:-6px;border:1px solid #a49ab4;background:#f9f4fc;color:#4d4265;font:bold 11px/1 monospace;padding:3px 5px;border-radius:4px;box-shadow:0 1px 2px #51466930}
+.reading #read-toggle.board-tool kbd{background:#343d5e;color:#fff1b9;border-color:#f5ce79}
+/* Compact bag tab anchored to the rim; no conditional padding or grid movement. */
+#commission-open.commission-slip{top:-11px;left:15px;min-height:27px;padding:3px 6px;gap:4px;transform:rotate(-2deg);z-index:7}
+#commission-open .slip-art{height:18px;width:13px;padding:2px}
+#commission-open .commission-count{font-size:11px}
+/* Journal is reachable without returning to the original customer. */
+#trade .visitor-name #inquiry-open{display:grid;place-items:center;width:31px;min-width:31px;height:29px;min-height:29px;padding:4px;margin:0;position:relative;border-radius:6px;background:#f3e8c9;color:#4b5946}
+#trade .visitor-name #inquiry-open.has-clues::after{content:'';width:7px;height:7px;border-radius:50%;position:absolute;top:2px;right:2px;background:#917840;border:1px solid #fff8e2}
+.notebook-icon{display:block;width:15px;height:17px;border:1.5px solid currentColor;border-left:4px solid currentColor;border-radius:1px 3px 3px 1px;position:relative}
+.notebook-icon::after{content:'';position:absolute;left:3px;right:2px;top:5px;height:1px;background:currentColor;box-shadow:0 4px currentColor}
+#trade .visitor-name{gap:6px}
+#inquiry-dialog{width:min(810px,calc(100vw - 32px));background:#f9efd7;border:1px solid #ac9b75;color:#34453b}
+.inquiry-notebook{padding:22px 24px;background:linear-gradient(90deg,#efe4cc,#fff9e6 4%,#fff9e6 48%,#e9dcc0 50%,#fff9e6 52%,#fff9e6 96%,#efe4cc)}
+.inquiry-pages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:30px}
+.inquiry-pages h3{font-size:17px;color:#475f48;border-bottom:2px solid #adab86;padding-bottom:7px;margin:0 0 10px}
+.clue-entry{display:flex;gap:9px;padding:10px 0;border-bottom:1px dashed #c8bd9e;align-items:flex-start;color:#32483d}
+.clue-entry>div{flex:1;min-width:0}
+.clue-entry strong{font-size:16px;color:#2d4236}
+.clue-entry small{display:block;color:#73674f;font-size:12px;margin:3px 0}
+.clue-entry p{margin:5px 0;font-size:15px;line-height:1.5;color:#34463a}
+.clue-icon,.clue-person{display:grid;place-items:center;width:43px;height:43px;flex:none;font-size:26px;background:#eee4c5;border-radius:5px;color:#6e7954}
+.clue-icon .game-art{width:100%;height:100%}
+.clue-empty{font-size:14px;color:#726c57}
+.slot .clue-mark{position:absolute;left:3px;bottom:3px;z-index:3;font-size:15px;line-height:1;background:#637b54;color:#fff6d9;border-radius:3px;padding:2px;pointer-events:none}
+.shop-scene #trade .offer.has-testimony:not(.sold)::before{content:'✦';position:absolute;left:4px;top:4px;color:#49633e;background:#ebefda;border:1px solid #a8b492;border-radius:50%;height:18px;width:18px;display:grid;place-items:center;font-size:12px;z-index:2}
+.shop-scene #trade .chatting .offer.has-testimony::before{display:none}
+/* Vision: layered spectral peripheral bloom, engraved grain and soft double edge.
+   A fixed overlay does not blur or recolor labels/controls. */
+body.reading::after{z-index:15;box-shadow:inset 0 0 80px 9px #21203e88,inset 0 0 18px 3px #d8a6c62e;background:
+ radial-gradient(ellipse at 50% 49%,transparent 55%,#29234d2b 76%,#42254073 100%),
+ radial-gradient(ellipse at -12% 45%,#9856af55,transparent 28%),
+ radial-gradient(ellipse at 110% 55%,#51d8c333,transparent 28%);pointer-events:none}
+body.reading.vision-shift::before{background:radial-gradient(ellipse at center,transparent 12%,#e9b6e979 53%,#6c6ca65c 83%);animation:vision-awaken .48s ease-out both;z-index:16}
+@keyframes vision-awaken{0%{opacity:.62;transform:scale(.97)}100%{opacity:0;transform:scale(1.03)}}
+body.shop-scene.reading .vision-backdrop{filter:hue-rotate(-155deg) saturate(1.5) contrast(1.17) brightness(.91)}
+.reading .game-layout .board .slot.memory-seen{box-shadow:inset 0 0 7px #f1d2a12f!important}
+.reading .game-layout .board .slot.memory-seen:hover{box-shadow:inset 0 0 11px #f1d2a15f!important}
+.inspect-area #read-panel{z-index:88;box-shadow:0 0 0 1px #bda2d85e,0 0 23px #8a7fcd56,0 6px 18px #1c263c80}
+.reading .clue-mark{background:#394c4d;color:#fff1bc}
+@media(prefers-reduced-motion:reduce){body.reading.vision-shift::before{animation:none;opacity:0;transform:none}}
+@media(max-width:700px){.inquiry-pages{grid-template-columns:1fr;gap:10px}}

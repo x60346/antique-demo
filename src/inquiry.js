@@ -1,5 +1,8 @@
 // Authored testimony, separate from supernatural memories and actual item properties.
 import {activeVisitor,visitOffers} from './shop.js';
+import {items} from './data.js';
+import {visitors} from './shop-data.js';
+import {dayVisitors} from './world.js';
 const identity={
  inspector:['我替幾位藏家尋貨。姓名不便公開。','價錢先不急。原來的登錄號碼和轉手紀錄，能不能讓我抄一份？'],
  proxy:['我替私人藏家跑腿，雇主的名字不能說。','有原盒最好；沒有也無妨，藏家主要看品相。'],
@@ -32,11 +35,27 @@ export function askCargo(s,id){
  const o=visitOffers(s).find(o=>o.offerId===id&&!o.sold);
  if(!o)return {state:s,reply:null,fresh:false};
  const reply=cargoReply(o),key=o.instance.instanceId,fresh=!knownInquiry(s,key);
- return {state:{...s,inquiries:{...s.inquiries,items:{...s.inquiries?.items,[key]:reply}}},reply,fresh};
+ return {state:{...s,inquiries:{...s.inquiries,items:{...s.inquiries?.items,[key]:reply},itemContext:{...s.inquiries?.itemContext,[key]:{name:items[o.itemId].name,itemId:o.itemId,visitor:activeVisitor(s).name,day:s.day}}}},reply,fresh};
 }
 export function askIdentity(s,id){
  const v=activeVisitor(s),q=v&&identityQuestions(v).find(q=>q.id===id);
  if(!q)return {state:s,reply:null,fresh:false};
  const old=identityRecord(s),fresh=!old[id];
- return {state:{...s,inquiries:{...s.inquiries,visits:{...s.inquiries?.visits,[visitInquiryKey(s)]:{...old,[id]:q.reply}}}},reply:q.reply,fresh};
+ return {state:{...s,inquiries:{...s.inquiries,visits:{...s.inquiries?.visits,[visitInquiryKey(s)]:{...old,[id]:q.reply}},visitContext:{...s.inquiries?.visitContext,[visitInquiryKey(s)]:{name:v.name,day:s.day}}}},reply:q.reply,fresh};
+}
+
+// Preserve identity and merchandise entries even when the customer or item leaves.
+export function inquiryJournal(s){
+ const i=s.inquiries??{},owned=Object.values(s.boards??{}).flatMap(b=>b.slots??[]).filter(Boolean),offers=visitOffers(s);
+ const cargo=Object.entries(i.items??{}).map(([key,reply])=>{
+  const item=owned.find(x=>x.instanceId===key)??offers.find(x=>x.instance.instanceId===key)?.instance;
+  const c=i.itemContext?.[key]??{name:items[item?.itemId]?.name??'舊貨記錄',itemId:item?.itemId};
+  return {key,...c,reply};
+ });
+ const people=Object.entries(i.visits??{}).map(([key,answers])=>{
+  const [day,index]=key.split(':').map(Number);
+  const c=i.visitContext?.[key]??{name:visitors[dayVisitors({...s,day})[index]]?.name??'來訪客人',day};
+  return {key,...c,answers:Object.entries(answers).map(([id,reply])=>({question:id==='occupation'?'平時做什麼？':'在意來源文件嗎？',reply}))};
+ });
+ return {cargo:cargo.reverse(),people:people.reverse()};
 }
