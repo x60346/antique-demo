@@ -287,6 +287,10 @@ $('hint').addEventListener('click',()=>{
   bubble.textContent=lines[companionCursor++%lines.length];
   bubble.hidden=false;$('hint').setAttribute('aria-expanded','true');
 });
+function inventoryItemContents(inst){
+  const p=items[inst.itemId];
+  return `${p.level?'<span class="level" aria-hidden="true">'+p.level+'</span>':''}${isRisky(inst)?'<span class="risk-dot" title="'+flowLabel(inst)+'">!</span>':''}${knownInquiry(state,inst.instanceId)?'<span class="clue-mark" aria-label="有詢問紀錄">✦</span>':''}<span class="icon" aria-hidden="true">${itemVisual(p)}</span>`;
+}
 function renderBoards(){
   renderContext();
   $('boards').classList.toggle('exploring',state.scene==='explore');
@@ -307,7 +311,7 @@ function renderBoards(){
         if(!p)return `<button class="slot empty" data-board-id="${board.id}" data-index="${i}" aria-label="${label(ref)}，空格"></button>`;
         const displayName=itemName(inst);
         const lvl=p.level?'等級 '+p.level:'';
-        return `<button class="slot occupied ${chosen?'selected':''} ${inst.memoryRead?'memory-seen':''} ${isRisky(inst)?'risk-slot':''} ${knownInquiry(state,inst.instanceId)?'has-testimony':''}" data-board-id="${board.id}" data-index="${i}" data-item-id="${p.id}" data-instance-id="${inst.instanceId}" aria-label="${label(ref)}，${esc(displayName)}${lvl?'，'+lvl:''}${isRisky(inst)?'，'+flowLabel(inst):''}" aria-pressed="${chosen}">${p.level?'<span class="level" aria-hidden="true">'+p.level+'</span>':''}${isRisky(inst)?'<span class="risk-dot" title="'+flowLabel(inst)+'">!</span>':''}${knownInquiry(state,inst.instanceId)?'<span class="clue-mark" aria-label="有詢問紀錄">✦</span>':''}<span class="icon" aria-hidden="true">${itemVisual(p)}</span></button>`;
+        return `<button class="slot occupied ${chosen?'selected':''} ${inst.memoryRead?'memory-seen':''} ${isRisky(inst)?'risk-slot':''} ${knownInquiry(state,inst.instanceId)?'has-testimony':''}" data-board-id="${board.id}" data-index="${i}" data-item-id="${p.id}" data-instance-id="${inst.instanceId}" aria-label="${label(ref)}，${esc(displayName)}${lvl?'，'+lvl:''}${isRisky(inst)?'，'+flowLabel(inst):''}" aria-pressed="${chosen}">${inventoryItemContents(inst)}</button>`;
       }).join('')}</div>
     </section>`).join('');
   $('boards').querySelector('.board:not([data-board="bag"])').append(readButton);
@@ -343,9 +347,12 @@ function renderDetail(){
     $('detail').innerHTML=`<div class="item-detail"><span class="detail-icon" aria-hidden="true">${sceneVisual(cell)}</span><div><h4>${esc(cell.name)}</h4>${requirement}<p>${esc(cell.description??cell.name)}</p>${entry}${cell.id&&state.mapObjects?.[cell.id]?.memoryRead?'<div class="memory-record"><strong>記憶</strong><p>'+esc(sceneMemories[cell.id])+'</p></div>':''}</div></div>`;positionDetail(ref);return;
   }
   if(!inst){$('detail').textContent='點選物品查看說明。';return;}
-  const p=items[inst.itemId];
-  $('detail').innerHTML=`<div class="item-detail"><span class="detail-icon" aria-hidden="true">${itemVisual(p)}</span><div><h4 class="detail-item-title">${esc(itemName(inst))}${p.level?'<span class="detail-level" aria-label="等級 '+p.level+'">'+p.level+'</span>':''}</h4><p>${esc(p.description)}</p>${isRisky(inst)?'<p>'+flowTag(inst)+'</p>':''}${memoryDetails(inst)}${testimony(inst)}</div></div>`;
+  $('detail').innerHTML=itemDetailMarkup(inst);
   positionDetail(ref);
+}
+function itemDetailMarkup(inst){
+  const p=items[inst.itemId];
+  return `<div class="item-detail"><span class="detail-icon" aria-hidden="true">${itemVisual(p)}</span><div><h4 class="detail-item-title">${esc(itemName(inst))}${p.level?'<span class="detail-level" aria-label="等級 '+p.level+'">'+p.level+'</span>':''}</h4><p>${esc(p.description)}</p>${isRisky(inst)?'<p>'+flowTag(inst)+'</p>':''}${memoryDetails(inst)}${testimony(inst)}</div></div>`;
 }
 function positionDetail(ref){
   const el=slotEl(ref);if(el)positionInspection(el,false);
@@ -372,17 +379,20 @@ function positionInspection(el,offer=false){
   popup.style.left=Math.max(8,Math.min(innerWidth-w-8,x))+'px';
   popup.style.top=Math.max(8,Math.min(innerHeight-h-8,y))+'px';
 }
+const itemPopoverHome=$('item-popover').parentElement;
 function closeDetail(){
   clearTimeout(hoverTimer);hoverTimer=0;hoverAnchor=null;detailPinned=null;hover=null;offerPinned=false;
   $('item-popover').hidden=true;$('item-popover').classList.remove('pinned');
+  if($('item-popover').parentElement!==itemPopoverHome)itemPopoverHome.append($('item-popover'));
 }
-function queueInspection(el,ref=null,offer=null){
+function queueInspection(el,ref=null,offer=null,delivery=false){
   if(reading||pointer||purchasePointer||detailPinned||offerPinned||!el)return;
   clearTimeout(hoverTimer);hover=null;$('item-popover').hidden=true;
-  const anchor={el,ref,offer};hoverAnchor=anchor;
+  const anchor={el,ref,offer,delivery};hoverAnchor=anchor;
   hoverTimer=setTimeout(()=>{
     if(hoverAnchor!==anchor||pointer||purchasePointer||!el.isConnected||reading)return;
-    if(offer)showOfferInspection(offer.id,offer.kind,el,false);
+    if(delivery)showDeliveryInspection(el,ref);
+    else if(offer)showOfferInspection(offer.id,offer.kind,el,false);
     else{hover=ref;renderDetail();}
   },400);
 }
@@ -439,6 +449,7 @@ function openPeopleHandbook(){
 $('handbook-open').addEventListener('click',openPeopleHandbook);
 let shippingRequest=null,shippingRef=null,shippingMode='ship',shippingFromCounter=false;
 function renderCommissionLog(){
+ closeDetail();
  shippingRequest=null;shippingRef=null;shippingMode='ship';shippingFromCounter=false;
  $('commission-log').innerHTML=acceptedRequests().map(c=>commissionSlip(c)).join('');
 }
@@ -452,17 +463,40 @@ function openDeliveryChoice(id,mode,fromCounter=false){
  closeDetail();
  const matches=commissionMatches(state,shippingRequest).filter(m=>mode==='ship'||m.boardId==='bag');
  const chosenLabel=mode==='ship'?'選擇放入包裹的物品':'選擇交付的背包物品';
- const candidate=m=>{const inst=at(state,m),fragment=memoryText(inst);return '<button class="ship-item" data-ship-item="'+m.boardId+':'+m.index+'" aria-pressed="false"><span class="ship-art">'+itemVisual(items[inst.itemId])+'</span><strong>'+esc(itemName(inst))+'</strong><small>'+esc(state.boards[m.boardId].name)+' '+(m.index+1)+' · '+esc(maps[inst.source]?.name??inst.source)+'</small>'+(fragment?'<span class="ship-memory">'+esc(fragment)+'</span>':'')+'</button>'};
- $('commission-log').innerHTML='<section class="ship-select"><button class="secondary" data-ship-back>返回委託單</button><div class="delivery-heading"><h3>'+chosenLabel+'</h3><span class="delivery-reward"><i class="coin-icon"></i> '+shippingRequest.price+'</span></div><div class="delivery-layout"><div class="ship-items">'+matches.map(candidate).join('')+'</div><div class="parcel-preview"><div class="parcel-slot" id="parcel-slot" aria-label="尚未選擇物品"><span aria-hidden="true">＋</span></div><strong id="parcel-name">'+(mode==='ship'?'待寄包裹':'待交貨物')+'</strong><small id="parcel-location"></small><button class="primary send-parcel" data-ship-send disabled>'+(mode==='ship'?'✉ 寄出':'交貨')+'</button></div></div></section>';
+ const candidate=m=>{const inst=at(state,m),p=items[inst.itemId];return '<button class="slot occupied ship-item '+(inst.memoryRead?'memory-seen':'')+' '+(isRisky(inst)?'risk-slot':'')+'" data-ship-item="'+m.boardId+':'+m.index+'" aria-label="'+esc(label(m)+'，'+itemName(inst)+(p.level?'，等級 '+p.level:''))+'" aria-pressed="false">'+inventoryItemContents(inst)+'</button>'};
+ const groups=['cabin','bag'].map(boardId=>{const group=matches.filter(m=>m.boardId===boardId);return group.length?'<section class="delivery-group" data-origin="'+boardId+'"><h4>'+esc(state.boards[boardId].name)+'</h4><div class="delivery-grid">'+group.map(candidate).join('')+'</div></section>':''}).join('');
+ $('commission-log').innerHTML='<section class="ship-select"><button class="secondary" data-ship-back>返回委託單</button><div class="delivery-heading"><h3>'+chosenLabel+'</h3><span class="delivery-reward"><i class="coin-icon"></i> '+shippingRequest.price+'</span></div><div class="delivery-layout"><div class="ship-items">'+groups+'</div><div class="parcel-preview"><div class="parcel-slot" id="parcel-slot" aria-label="尚未選擇物品"><span aria-hidden="true">＋</span></div><strong id="parcel-name">'+(mode==='ship'?'待寄包裹':'待交貨物')+'</strong><small id="parcel-location"></small><button class="primary send-parcel" data-ship-send disabled>'+(mode==='ship'?'✉ 寄出':'交貨')+'</button></div></div></section>';
  if(!$('commission-dialog').open)$('commission-dialog').showModal();
 }
+function showDeliveryInspection(el,ref){
+ const inst=at(state,ref);if(!inst||!$('commission-dialog').open)return;
+ const popup=$('item-popover');
+ let area=$('commission-dialog').querySelector('.delivery-inspect');
+ if(!area){area=document.createElement('div');area.className='inspect-area delivery-inspect';$('commission-dialog').append(area);}
+ area.append(popup);$('detail-id').textContent=label(ref);
+ $('detail').className='details';$('detail').innerHTML=itemDetailMarkup(inst);
+ $('unpack').hidden=true;popup.hidden=false;positionInspection(el);
+}
+function queueDeliveryInspection(e){
+ const el=e.target.closest('[data-ship-item]');
+ if(!el||e.pointerType==='touch')return;
+ if(hoverAnchor?.el===el)return;
+ const [boardId,index]=el.dataset.shipItem.split(':');
+ closeDetail();queueInspection(el,{boardId,index:Number(index)},null,true);
+}
+$('commission-log').addEventListener('pointerover',queueDeliveryInspection);
+$('commission-log').addEventListener('pointerout',e=>{const el=e.target.closest('[data-ship-item]');if(el&&!el.contains(e.relatedTarget))closeDetail();});
+$('commission-log').addEventListener('focusin',queueDeliveryInspection);
+$('commission-log').addEventListener('focusout',e=>{if(e.target.closest('[data-ship-item]'))closeDetail();});
+$('commission-log').addEventListener('scroll',closeDetail,true);
+$('commission-dialog').addEventListener('close',closeDetail);
 $('commission-log').addEventListener('click',e=>{
  const choice=e.target.closest('[data-ship-choice]'),handover=e.target.closest('[data-handover]'),item=e.target.closest('[data-ship-item]');
  if(choice||handover)openDeliveryChoice(choice?.dataset.shipChoice??handover.dataset.handover,choice?'ship':'handover');
  else if(item){
   const [boardId,index]=item.dataset.shipItem.split(':');shippingRef={boardId,index:Number(index)};
   const inst=at(state,shippingRef);if(!inst)return;
-  for(const b of $('commission-log').querySelectorAll('[data-ship-item]'))b.setAttribute('aria-pressed',String(b===item));
+  for(const b of $('commission-log').querySelectorAll('[data-ship-item]')){b.setAttribute('aria-pressed',String(b===item));b.classList.toggle('selected',b===item);}
   $('parcel-slot').innerHTML=itemVisual(items[inst.itemId]);$('parcel-slot').setAttribute('aria-label',itemName(inst));$('parcel-name').textContent=itemName(inst);$('parcel-location').textContent=state.boards[boardId].name+' '+(Number(index)+1)+' 格';
   $('commission-log').querySelector('[data-ship-send]').disabled=false;
  }else if(e.target.closest('[data-ship-back]')){if(shippingFromCounter)$('commission-dialog').close();else renderCommissionLog();}
@@ -592,8 +626,8 @@ document.addEventListener('pointerdown',e=>{
   if(reading&&!e.target.closest('.slot,[data-offer-card],[data-tool-card],#read-toggle'))$('read-panel').hidden=true;
   if(!e.target.closest('.companion')){$('companion-message').hidden=true;$('hint').setAttribute('aria-expanded','false');}
 });
-window.addEventListener('resize',()=>{if(!$('item-popover').hidden){if(hoverAnchor?.offer)positionInspection(hoverAnchor.el,true);else positionDetail(detailPinned||hover);}});
-window.addEventListener('scroll',()=>{if(!$('item-popover').hidden){if(hoverAnchor?.offer)positionInspection(hoverAnchor.el,true);else positionDetail(detailPinned||hover);}},{passive:true});
+window.addEventListener('resize',()=>{if(!$('item-popover').hidden){if(hoverAnchor?.offer||hoverAnchor?.delivery)positionInspection(hoverAnchor.el,!!hoverAnchor.offer);else positionDetail(detailPinned||hover);}});
+window.addEventListener('scroll',()=>{if(!$('item-popover').hidden){if(hoverAnchor?.offer||hoverAnchor?.delivery)positionInspection(hoverAnchor.el,!!hoverAnchor.offer);else positionDetail(detailPinned||hover);}},{passive:true});
 $('detail-close').addEventListener('click',closeDetail);
 window.addEventListener('keydown',e=>{if(e.code==='KeyR'&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.target.closest('input,textarea,select,[contenteditable=true]')&&!document.querySelector('dialog[open]')){e.preventDefault();setReading(!reading);return;}if(e.key==='Escape'&&!document.querySelector('dialog[open]')){if(reading){setReading(false);return;}if(pointer?.dragging)endPointer({pointerId:pointer.id},true);if(purchasePointer?.dragging)endPurchase({pointerId:purchasePointer.id},true);selected=null;closeDetail();renderBoards();}});
 function confirmAction(title,body,action){confirmation=action;$('confirm-title').textContent=title;$('confirm-text').textContent=body;$('confirm').showModal();}
