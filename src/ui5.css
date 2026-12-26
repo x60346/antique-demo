@@ -344,3 +344,10 @@ body.shop-scene.reading .vision-backdrop{filter:hue-rotate(-155deg) saturate(1.5
 .parcel-preview .send-parcel{justify-self:center;width:100%;min-width:0}
 .parcel-preview .send-parcel:disabled{opacity:.55}
 @media(max-width:750px){.play-books{right:8px;gap:4px}.book-prop{font-size:11px;padding:3px}.book-cover{width:20px;height:23px}.delivery-layout{grid-template-columns:minmax(0,1fr) 125px}.parcel-slot{width:68px;height:68px}.parcel-slot .game-art{width:56px;height:56px}}
+
+/* Keep the shop sign away from the backpack books and companion. */
+.shop-scene #trade #shop-day{left:1.5%;right:auto;top:calc(3% + 83px);bottom:auto;width:min(100px,9.5%);min-width:82px;min-height:43px;padding:6px 3px;white-space:normal;line-height:1.2;transform:none}
+.shop-scene #trade #shop-day::before{content:'營業中';display:block;margin-bottom:3px}
+.shop-scene #trade #shop-day[data-open=false]::before{content:'打烊'}
+.shop-scene #trade #shop-day:not(:disabled):hover{transform:none}
+@media(max-width:650px){.shop-scene #trade #shop-day{left:25%;top:2%;width:auto;min-height:34px;padding:4px 8px}.shop-scene #trade #shop-day::before{display:inline;margin:0 4px 0 0}}
