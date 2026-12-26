@@ -11,6 +11,7 @@ import {readInventory,readOffer,readToolOffer,readScene,readVisibleMemories,memo
 import {journal,flowLabel,isRisky,dayVisitors,companionLines,pendingNewsCount} from './world.js';
 import {sceneMemories} from './memory-data.js';
 import {storeSave,loadSave,clearSave} from './save.js';
+import {changedSlots,dropPresentation} from './interaction-view.js';
 
 
 const $=id=>document.getElementById(id);
@@ -44,12 +45,15 @@ function flowTag(inst){
 }
 function memoryDetails(inst){
   const fragment=memoryText(inst);
-  return fragment?'<div class="memory-record"><strong>記憶</strong><p>'+esc(fragment)+'</p></div>':'';
+  return fragment?'<div class="memory-record '+(inst.memoryStatus==='failed'?'memory-failed':'')+'"><strong>記憶</strong><p>'+esc(fragment)+'</p></div>':'';
 }
 function memoryDisplay(name,inst,anchor){
   const popup=$('read-panel');
-  if(!inst||!anchor){popup.hidden=true;return;}
-  $('read-text').textContent=memoryText(inst);
+  const fragment=memoryText(inst);
+  if(!fragment||!anchor){popup.hidden=true;return;}
+  popup.classList.toggle('memory-failed',inst.memoryStatus==='failed');
+  popup.classList.toggle('memory-partial',inst.memoryStatus==='partial');
+  $('read-text').textContent=fragment;
   popup.hidden=false;
   const r=anchor.getBoundingClientRect(),w=popup.offsetWidth,h=popup.offsetHeight;
   let x=r.right+8,y=r.top+(r.height-h)/2;
@@ -69,7 +73,7 @@ function inspectBoard(ref){
 }
 function inspectOffer(id){
   if(!reading||toolsOpen)return;
-  const o=visitOffers(state).find(o=>o.offerId===id&&!o.sold);if(!o)return;
+  const o=visitOffers(state).find(o=>o.offerId===id&&!o.sold);if(!o){$('read-panel').hidden=true;return;}
   const result=readOffer(state,id);state=result.state;lastRead={kind:'offer',id};
   memoryDisplay(items[o.itemId].name,result.instance,[...document.querySelectorAll('[data-offer-card]')].find(el=>el.dataset.offerCard===id));
   document.querySelectorAll('[data-offer-card]').forEach(el=>{if(el.dataset.offerCard===id)el.classList.add('memory-seen')});
@@ -77,7 +81,7 @@ function inspectOffer(id){
 function inspectTool(id){
   if(!reading||!toolsOpen)return;
   const result=readToolOffer(state,id);
-  if(!result.instance)return;
+  if(!result.instance){$('read-panel').hidden=true;return;}
   state=result.state;lastRead={kind:'tool',id};
   memoryDisplay(items[id].name,result.instance,[...document.querySelectorAll('[data-tool-card]')].find(el=>el.dataset.toolCard===id));
   document.querySelectorAll('[data-tool-card]').forEach(el=>{if(el.dataset.toolCard===id)el.classList.add('memory-seen')});
@@ -96,9 +100,11 @@ function setReading(value){
   // Clear old pause flags before regenerating controls so normal disabled states
   // (sold stock, missing selection, etc.) are recomputed, not accidentally revived.
   if(!value){reading=false;lockReadingControls();}
-  else {reading=true;lastRead=null;state=readVisibleMemories(state,{toolsOpen});}
+  else {reading=true;lastRead=null;hover=null;state=readVisibleMemories(state,{toolsOpen});}
   selected=null;closeDetail();
   document.body.classList.toggle('reading',reading);
+  document.body.classList.remove('vision-shift');
+  void document.body.offsetWidth;document.body.classList.add('vision-shift');
   $('read-panel').hidden=true;$('read-toggle').setAttribute('aria-pressed',String(reading));
   $('read-toggle').setAttribute('aria-label',reading?'退出讀取模式':'讀取模式');$('read-toggle').title=reading?'退出讀取模式':'讀取模式';
   if(!reading&&lastRead?.kind==='board')hover=lastRead.ref;
@@ -348,15 +354,22 @@ function select(ref){
   for(const el of boardRoot.querySelectorAll('.slot')){const chosen=!!selected&&same(coords(el),selected);el.classList.toggle('selected',chosen);if(el.hasAttribute('aria-pressed'))el.setAttribute('aria-pressed',String(chosen));}
   renderDetail();slotEl(ref)?.focus({preventScroll:true});
 }
+function animateResult(before,result,to=null){
+  if(result.kind==='invalid'){slotEl(to)?.classList.add('action-refused');return;}
+  for(const ref of changedSlots(before,result.state)){
+    slotEl(ref)?.classList.add(result.kind==='merge'?'action-merge':result.kind==='interact'?'action-interact':'action-arrive');
+  }
+  if(result.kind==='interact')slotEl(to)?.classList.add('action-interact');
+}
 function perform(from,to){
   const result=gameDrop(state,from,to);
-  const origin=at(state,from),dest=at(state,to);
+  const before=state;
   state=result.state;selected=null;closeDetail();renderBoards();
-  if(result.kind==='merge')notify('合成成功：'+items[origin.itemId].name+' ＋ '+items[dest.itemId].name+' → '+items[result.output.itemId].name+'，產物位於 '+label(to)+'。','success');
-  else if(result.kind==='move')notify('已移動 '+items[origin.itemId].name+' 至 '+label(to)+'。','success');
-  else if(result.kind==='swap')notify('無適用配方，已交換 '+items[origin.itemId].name+' 與 '+items[dest.itemId].name+' 的位置。','success');
+  animateResult(before,result,to);
+  if(result.kind==='invalid')notify(result.message,'error');
+  else if(result.kind==='merge')notify(items[result.output.itemId].name+' 合成成功','success');
   else if(result.kind==='interact')notify(result.message,'success');
-  else notify(result.message,'error');
+  else $('feedback').hidden=true;
   slotEl(to)?.focus({preventScroll:true});
 }
 function activate(ref){
@@ -404,15 +417,28 @@ function showLegalTargets(from){
 function renderDropPreview(from,to){
   const preview=$('drop-preview');
   if(!from||!to||same(from,to)||reading){preview.hidden=true;return;}
-  const result=inspectGameDrop(state,from,to);
-  if(result.kind==='merge'){
-    const p=items[result.recipe.output];
-    preview.innerHTML='<span class="preview-icon">'+itemVisual(p)+'</span><strong>'+esc(p.name)+'</strong>';
-  }else if(result.kind==='move'||result.kind==='swap'){preview.hidden=true;return;}else{
-    preview.textContent=result.message;
+  const result=inspectGameDrop(state,from,to),view=dropPresentation(state,from,to,result);
+  const graphic=id=>'<span class="preview-icon" aria-hidden="true">'+itemVisual(items[id])+'</span>';
+  const icon=(value,cls='')=>'<span aria-hidden="true" class="preview-symbol '+cls+'">'+value+'</span>';
+  const target=slotEl(to);
+  if(!target){preview.hidden=true;return;}
+  if(view.kind==='merge'){
+    preview.innerHTML=graphic(view.actor)+icon('+')+graphic(view.target)+icon('→')+graphic(view.output)+'<strong>'+esc(items[view.output].name)+'</strong>';
+  }else if(view.kind==='interact'){
+    preview.innerHTML=graphic(view.actor)+icon('→')+'<span class="preview-icon" aria-hidden="true">'+sceneVisual(sceneCell(state,to))+'</span><strong>使用'+esc(items[view.actor].name)+'</strong>';
+  }else if(view.kind==='move'||view.kind==='swap'){
+    preview.innerHTML=icon(view.kind==='move'?'↳':'⇄')+'<strong>'+view.label+'</strong>';
+  }else if(view.required){
+    preview.innerHTML=icon('×','refused')+graphic(view.required)+'<strong>需要'+esc(items[view.required].name)+'</strong>';
+  }else{
+    preview.innerHTML=icon('×','refused')+'<strong>'+esc(view.label)+'</strong>';
   }
   preview.className='drop-preview '+result.kind;
+  preview.setAttribute('aria-label',view.label);
   preview.hidden=false;
+  const r=target.getBoundingClientRect(),w=preview.offsetWidth,h=preview.offsetHeight;
+  preview.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+(r.width-w)/2))+'px';
+  preview.style.top=(r.top>h+12?r.top-h-8:Math.min(innerHeight-h-8,r.bottom+8))+'px';
 }
 function saleDropAt(x,y){
   return state.scene==='shop'&&!toolsOpen&&!reading&&activeVisitor(state)?.role==='買家'&&!!document.elementFromPoint(x,y)?.closest('#sale-drop');
@@ -424,6 +450,7 @@ function clearTarget(){
 }
 function updateTarget(x,y){
   const to=coords(document.elementFromPoint(x,y));
+  if(to&&same(to,targetRef))return;
   clearTarget(); targetRef=to;
   if(to){const result=inspectGameDrop(state,pointer.from,to);slotEl(to)?.classList.add('target-'+result.kind);renderDropPreview(pointer.from,to);$('feedback').hidden=true;}
   else if(saleDropAt(x,y)){
@@ -491,7 +518,9 @@ function confirmAction(title,body,action){confirmation=action;$('confirm-title')
 $('confirm').addEventListener('close',()=>{const fn=confirmation;confirmation=null;if($('confirm').returnValue==='ok')fn?.();else notify('已取消，金錢與物品皆未變更。');$('confirm').returnValue='';});
 function applyResult(result){
   if(result.kind==='invalid'){notify(result.message,'error');return;}
-  state=result.state;selected=null;closeDetail();renderBoards();notify(result.message,result.kind==='inspection'?'error':'success');
+  const before=state;state=result.state;selected=null;closeDetail();renderBoards();
+  if(['move','buy','offer','sale','unpack'].includes(result.kind))animateResult(before,result);
+  if(result.kind==='move')$('feedback').hidden=true;else notify(result.message,result.kind==='inspection'?'error':'success');
 }
 $('sell').addEventListener('click',()=>{
   const quote=quoteSale(state,selected);
@@ -558,7 +587,7 @@ function buyOffer(id,kind,board,index){
 }
 function attachOfferInteractions(root,kind){
   const selector=kind==='tool'?'[data-tool-card]':'[data-offer-card]',idOf=card=>kind==='tool'?card.dataset.toolCard:card.dataset.offerCard;
-  root.addEventListener('pointerover',e=>{const card=e.target.closest(selector);if(!card||e.pointerType==='touch'||pointer||purchasePointer)return;const id=idOf(card);if(reading){kind==='tool'?inspectTool(id):inspectOffer(id);return;}if(card!==hoverAnchor?.el){if(offerPinned)closeDetail();queueInspection(card,null,{id,kind});}});
+  root.addEventListener('pointerover',e=>{const card=e.target.closest(selector);if(!card){if(reading)$('read-panel').hidden=true;return;}if(e.pointerType==='touch'||pointer||purchasePointer)return;const id=idOf(card);if(reading){kind==='tool'?inspectTool(id):inspectOffer(id);return;}if(card!==hoverAnchor?.el){if(offerPinned)closeDetail();queueInspection(card,null,{id,kind});}});
   root.addEventListener('pointerleave',()=>{if(reading)$('read-panel').hidden=true;else clearTransient();});
   root.addEventListener('focusin',e=>{const card=e.target.closest(selector);if(reading&&card){kind==='tool'?inspectTool(idOf(card)):inspectOffer(idOf(card));}});
   root.addEventListener('click',e=>{const card=e.target.closest(selector);if(!card)return;if(e.target.closest('.offer-buy')&&!reading){buyOffer(idOf(card),kind);return;}if(!(performance.now()>=ignoreClickUntil||e.detail===0))return;chooseOffer(idOf(card),kind,card);});
