@@ -1,6 +1,7 @@
 import {portBase,newsData,giftData,hintData} from './world-data.js';
 import {items,itemName} from './data.js';
 import {at,discard} from './engine.js';
+import {visitors,commissions,commissionStatus,importantPeople} from './shop-data.js';
 const result=(state,kind,message)=>({state,kind,message});
 const invalid=(state,message)=>result(state,'invalid',message);
 const clamp=n=>Math.min(100,Math.max(0,n));
@@ -38,7 +39,28 @@ export function mapAdditions(state,mapId){
 }
 export const demandBonus=(state,buyerId,itemId)=>activeNews(state).filter(n=>(n.buyer===buyerId||n.buyers?.includes(buyerId))&&n.items.includes(itemId)).reduce((sum,n)=>sum+n.bonus,0);
 export const newsStock=(state,buyerId)=>activeNews(state).filter(n=>n.stockBuyer===buyerId).flatMap(n=>n.stockAdditions);
-export const dayVisitors=state=>['retired-fisher','secondhand','collector',...(state.day>=2?['proxy']:[]),...(state.day===2||state.inspectionRepeatDay===state.day?['inspector']:[]),'artisan','broker','fishing-supplier','antique-buyer','figure-seller','port-buyer','commissioner'];
+export const legacyDayVisitors=state=>['retired-fisher','secondhand','collector',...(state.day>=2?['proxy']:[]),...(state.day===2||state.inspectionRepeatDay===state.day?['inspector']:[]),'artisan','broker','fishing-supplier','antique-buyer','figure-seller','port-buyer','commissioner'];
+// Stable daily draw: a saved seed and day determine the queue; no reroll on render/load.
+export const randomSeed=()=>Math.floor(Math.random()*4294967296)>>>0;
+export function drawVisitors(state){
+ let x=((state.scheduleSeed??0) ^ Math.imul(state.day,0x9e3779b1))>>>0;
+ const rand=()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296;};
+ const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+ const pool=legacyDayVisitors(state).filter(id=>id!=='commissioner'&&id!=='inspector');
+ const sellers=pool.filter(id=>visitors[id].role==='賣家'),buyers=pool.filter(id=>visitors[id].role==='買家');
+ const required=[shuffle(sellers)[0],shuffle(buyers.filter(id=>id==='retired-fisher'||id==='antique-buyer'))[0]];
+ // The introductory inspection remains anchored to its news event, not its queue position.
+ if((state.day===2||state.inspectionRepeatDay===state.day)&&!state.inspectionDone)required.push('inspector');
+ if(!state.commissionerSeen&&commissions.every(c=>commissionStatus(state,c.id)==='available'))required.push('commissioner');
+ const count=6+Math.floor(rand()*3);
+ return shuffle([...required,...shuffle(pool.filter(id=>!required.includes(id))).slice(0,count-required.length)]);
+}
+export const dayVisitors=state=>state.visitorQueueDay===state.day&&Array.isArray(state.visitorQueue)?state.visitorQueue:state.scheduleSeed!=null?drawVisitors(state):legacyDayVisitors(state);
+export function rememberVisitor(state){
+ const id=dayVisitors(state)[state.visitorIndex];
+ if(!state.open||!importantPeople[id]||state.peopleHandbook?.[id])return state;
+ return {...state,peopleHandbook:{...state.peopleHandbook,[id]:{firstDay:state.day}}};
+}
 export const giftKey=i=>i?.giftVariant==='roundFigure'?'roundFigure':i?.itemId;
 export function packingRequest(state){
   // Only a matching special item, once per trip. It stays in its current grid.

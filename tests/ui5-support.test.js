@@ -5,7 +5,7 @@ import {openShop,closeShop} from '../src/shop.js';
 import {makeInstance} from '../src/engine.js';
 import {editions,editionArticles,articleKey,unreadEditions,initialEdition,issueNeighbor,commissionMatches} from '../src/support-view.js';
 test('newspaper exposes only actually published issues, including archive navigation',()=>{
- let state=newGame();const seen=new Set();
+ let state=newGame({legacy:true});const seen=new Set();
  assert.deepEqual(editions(state),[1]);assert.equal(initialEdition(state,seen),1);
  state={...state,pendingNews:[{id:'coin-circulation',day:2}]};
  assert.equal(editionArticles(state,2).length,0);
@@ -23,7 +23,7 @@ test('newspaper exposes only actually published issues, including archive naviga
  assert.deepEqual(unreadEditions(state,seen),[]);
 });
 test('older unread edition stays unread when latest is read',()=>{
- let s=newGame();s=openShop(closeShop(s).state).state;
+ let s=newGame({legacy:true});s=openShop(closeShop(s).state).state;
  const seen=new Set(editionArticles(s,2).map(articleKey));
  assert.deepEqual(unreadEditions(s,seen),[1]);assert.equal(initialEdition(s,seen),1);
  // a later day with no issue must not invent a paper
@@ -31,7 +31,7 @@ test('older unread edition stays unread when latest is read',()=>{
  assert.equal(issueNeighbor(s,2,1),null);
 });
 test('commission note uses exact source, level, safety and lock constraints',()=>{
- const s=newGame();
+ const s=newGame({legacy:true});
  s.boards.bag.slots[0]=makeInstance('B1','bay',{source:'bay'});
  s.boards.bag.slots[1]=makeInstance('B1','hut',{source:'hut',locked:true});
  s.boards.bag.slots[2]=makeInstance('B1','stolen',{source:'bay',stolen:true});
@@ -48,7 +48,7 @@ import {askCargo,askIdentity,knownInquiry,identityRecord} from '../src/inquiry.j
 import {encodeSave,decodeSave} from '../src/save.js';
 const go=(s,id)=>({...s,visitorIndex:dayVisitors(s).indexOf(id)});
 test('multiple commissions accept independently, save and complete in any order',()=>{
- let s=go(newGame(),'commissioner');const [a,b]=commissions;
+ let s=go(newGame({legacy:true}),'commissioner');const [a,b]=commissions;
  s=acceptCommission(s,a.id).state;s=acceptCommission(s,b.id).state;
  assert.equal(commissionStatus(s,a.id),'accepted');assert.equal(commissionStatus(s,b.id),'accepted');
  s=decodeSave(encodeSave(s)).state;
@@ -62,43 +62,61 @@ test('multiple commissions accept independently, save and complete in any order'
  s=confirmCommission(s,quoteCommission(s,{boardId:'bag',index:1},a.id)).state;
  assert.equal(commissionStatus(s,a.id),'completed');assert.equal(commissionStatus(s,b.id),'completed');
 });
-test('cargo testimony differs for equal-price plates, is remembered after purchase and does not read memory',()=>{
- let s=go(newGame(),'secondhand');const [a,b]=visitOffers(s);
+test('cargo testimony differs for equal-price plates, expires on purchase and does not read memory',()=>{
+ let s=go(newGame({legacy:true}),'secondhand');const [a,b]=visitOffers(s);
  assert.equal(a.price,b.price);
  const one=askCargo(s,a.offerId);const two=askCargo(one.state,b.offerId);
  assert.notEqual(one.reply,two.reply);assert.equal(one.fresh,true);assert.equal(askCargo(two.state,a.offerId).fresh,false);
  s=confirmOffer(two.state,quoteOffer(two.state,a.offerId,'bag')).state;
- const inst=s.boards.bag.slots[0];assert.equal(inst.memoryRead,false);assert.equal(knownInquiry(s,inst.instanceId),one.reply);
- assert.equal(knownInquiry(decodeSave(encodeSave(s)).state,inst.instanceId),one.reply);
+ const inst=s.boards.bag.slots[0];assert.equal(inst.memoryRead,false);assert.equal(knownInquiry(s,inst.instanceId),null);
+ assert.equal(knownInquiry(decodeSave(encodeSave(s)).state,inst.instanceId),null);
 });
 test('identity questioning gives indirect different testimony, never changes inspection state',()=>{
- let s=go(openShop(closeShop(newGame()).state).state,'inspector');assert.equal(activeVisitor(s).id,'inspector');
+ let s=go(openShop(closeShop(newGame({legacy:true})).state).state,'inspector');assert.equal(activeVisitor(s).id,'inspector');
  let a=askIdentity(s,'records');assert.equal(a.fresh,true);assert.equal(a.state.inspectionDone,s.inspectionDone);
  assert.match(a.reply,/登錄號碼/);assert.equal(identityRecord(a.state).records,a.reply);
  let b=askIdentity(go(a.state,'proxy'),'records');assert.notEqual(b.reply,a.reply);assert.equal(b.fresh,true);
 });
 test('previous save with no added fields loads and still supports a second request',()=>{
- let s=go(newGame(),'commissioner');delete s.commissionStatuses;delete s.inquiries;
+ let s=go(newGame({legacy:true}),'commissioner');delete s.commissionStatuses;delete s.inquiries;
  s=decodeSave(encodeSave(s)).state;s=acceptCommission(s,commissions[1].id).state;
  assert.equal(commissionStatus(s,commissions[1].id),'accepted');
 });
 
-import {inquiryJournal} from '../src/inquiry.js';
-test('inquiry notebook keeps the item and visitor labels after the visit and save',()=>{
- let s=go(newGame(),'secondhand'),o=visitOffers(s)[0];
+import {peopleHandbook} from '../src/inquiry.js';
+import {nextVisitor} from '../src/shop.js';
+test('transient cargo and identity responses clear when customer leaves; handbook is separate',()=>{
+ let s=go(newGame({legacy:true}),'secondhand'),o=visitOffers(s)[0];
  s=askCargo(s,o.offerId).state;s=askIdentity(s,'occupation').state;
- s=go(s,'collector');s=decodeSave(encodeSave(s)).state;
- const log=inquiryJournal(s);
- assert.equal(log.cargo[0].name,'彩釉小盤');
- assert.equal(log.cargo[0].visitor,'二手古物商');
- assert.equal(log.people[0].name,'二手古物商');
- assert.equal(log.people[0].answers[0].question,'平時做什麼？');
+ assert.equal(knownInquiry(s,o.instance.instanceId)!=null,true);
+ assert.equal(identityRecord(s).occupation!=null,true);
+ s=nextVisitor(s).state;s=decodeSave(encodeSave(s)).state;
+ assert.equal(knownInquiry(s,o.instance.instanceId),null);
+ assert.deepEqual(identityRecord(s),{});
+ assert.equal(peopleHandbook(s).some(v=>v.id==='secondhand'),false);
+ assert.equal(peopleHandbook(s).some(v=>v.id==='retired-fisher'),true);
 });
-test('older inquiry maps still display saved testimony without context',()=>{
- let s=go(newGame(),'secondhand');const offer=visitOffers(s)[0];
- s=askCargo(s,offer.offerId).state;s=askIdentity(s,'records').state;
- delete s.inquiries.itemContext;delete s.inquiries.visitContext;
- s=decodeSave(encodeSave(s)).state;
- const log=inquiryJournal(s);
- assert.equal(log.cargo[0].name,'彩釉小盤');assert.equal(log.people[0].name,'二手古物商');
+test('daily draw is seeded, changes by day and save, includes buying and selling',()=>{
+ let s=newGame({seed:1201});const initial=dayVisitors(s);
+ assert.ok(initial.length>=6&&initial.length<=8);
+ assert.equal(new Set(initial).size,initial.length);
+ assert.deepEqual(dayVisitors(decodeSave(encodeSave(s)).state),initial);
+ assert.notDeepEqual(dayVisitors(newGame({seed:442})),initial);
+ s=go(s,'commissioner');s=acceptCommission(s).state;
+ s=openShop(closeShop(s).state).state;
+ assert.ok(!dayVisitors(s).includes('commissioner'));
+ assert.ok(dayVisitors(s).includes('inspector'));
+ assert.notDeepEqual(dayVisitors(s),initial);
+});
+test('commission ships while closed, from chosen exact item, without the requester',()=>{
+ let s=go(newGame({seed:6}),'commissioner');s=acceptCommission(s).state;
+ s=closeShop(s).state;
+ s.boards.cabin.slots[3]=makeInstance('B1','good1',{source:'bay'});
+ s.boards.bag.slots[0]=makeInstance('B1','good2',{source:'hut'});
+ const cash=s.cash,q=quoteCommission(s,{boardId:'bag',index:0});
+ assert.equal(q.kind,'commission-quote');
+ const out=confirmCommission(s,q).state;
+ assert.equal(out.cash,cash+15);assert.equal(out.boards.bag.slots[0],null);
+ assert.equal(out.boards.cabin.slots[3].instanceId,'good1');
+ assert.equal(confirmCommission(out,q).kind,'invalid');
 });

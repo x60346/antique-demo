@@ -4,8 +4,8 @@ import {at,same,used} from './engine.js';
 import {toolShop,maps} from './game-data.js';
 import {newGame,visibleBoards,sceneCell,gameDrop,inspectGameDrop,quickTransfer,defaultPurchaseBoard,enterBay,enterLocation,currentMap,nextMapId,canAdvance,advanceMap,setPacking,returnShip,cashPrice,quoteBuy,confirmBuy,quoteSale,confirmSale,bagHasKnife,toolOfferInstance} from './game.js';
 
-import {commissions,commissionStatus,visitors} from './shop-data.js';
-import {identityQuestions,knownInquiry,identityRecord,askCargo,askIdentity,inquiryJournal} from './inquiry.js';
+import {commissions,commissionStatus,visitors,importantPeople} from './shop-data.js';
+import {identityQuestions,knownInquiry,identityRecord,askCargo,askIdentity,peopleHandbook} from './inquiry.js';
 import {activeVisitor,visitOffers,nextVisitor,closeShop,openShop,quoteOffer,confirmOffer,acceptCommission,quoteCommission,confirmCommission,quoteUnpack,confirmUnpack} from './shop.js';
 
 import {readInventory,readOffer,readToolOffer,readScene,readVisibleMemories,memoryText} from './memory.js';
@@ -95,7 +95,7 @@ function inspectTool(id){
 function lockReadingControls(){
   // Retain the original disabled state of every control, while still allowing
   // focus/hover/taps on the boards and non-inventory offer cards.
-  const selector='.scene-props button, .scene-actions button:not(#read-toggle), #explore-controls button, #trade button, #trade select, .detail-actions button, #hint, #collection, #menu-open, #commission-open, #inquiry-open';
+  const selector='.scene-props button, .scene-actions button:not(#read-toggle), #explore-controls button, #trade button, #trade select, .detail-actions button, #hint, #collection, #menu-open, #commission-open';
   for(const el of document.querySelectorAll(selector)){
     if(reading){if(!el.disabled){el.dataset.readPaused='1';el.disabled=true;}}
     else if(el.dataset.readPaused){el.disabled=false;delete el.dataset.readPaused;}
@@ -157,11 +157,12 @@ function renderShop(){
     document.querySelector('.sale-section').hidden=v.role!=='買家';
     document.querySelector('.offer-section').hidden=v.role!=='賣家';
     $('visitor-icon').textContent=v.icon;
-    const portraits={'secondhand':'secondhand-v1.webp','retired-fisher':'retired-fisher-v1.webp'};
-    const portrait=portraits[v.id];
+    const portrait=importantPeople[v.id]?.portrait;
     const portraitRoot=$('visitor-portrait');
-    portraitRoot.innerHTML=portrait?'<img alt="" src="'+new URL('./art/'+portrait,import.meta.url).href+'">':'<span class="placeholder-portrait">'+v.icon+'</span>';
-    portraitRoot.classList.toggle('has-art',!!portrait);
+    const transient=!importantPeople[v.id];
+    portraitRoot.innerHTML=portrait?'<img alt="" src="'+new URL('./art/'+portrait,import.meta.url).href+'">':transient?(v.id==='secondhand'?'<img class="passing-portrait" alt="" src="'+new URL('./art/secondhand-v1.webp',import.meta.url).href+'">':'<div class="passing-bust '+(v.role==='賣家'?'merchant':'')+'" aria-hidden="true"><i></i><b></b></div>'):'<span class="placeholder-portrait">'+v.icon+'</span>';
+    portraitRoot.classList.toggle('has-art',!!portrait||transient);
+    portraitRoot.classList.toggle('passing',transient);
     $('buyer-name').textContent=v.name;
     $('buyer-role').textContent=v.role;
 
@@ -178,7 +179,6 @@ function renderShop(){
     $('chat-reply').textContent=chatReply;$('chat-reply').hidden=!chatReply;
     for(const b of $('chat-topics').children){b.classList.toggle('asked',!!identityRecord(state)[b.dataset.chatTopic]);b.setAttribute('aria-pressed',String(b.dataset.chatTopic===chatTopic));}
     $('visitor-panel').classList.toggle('chatting',!$('chat-controls').hidden);
-    $('inquiry-open').classList.toggle('has-clues',Object.keys(state.inquiries?.items??{}).length+Object.keys(state.inquiries?.visits??{}).length>0);
     for(const card of $('offers').children)card.classList.toggle('inquiry-focus',card.dataset.offerCard===chatCargo);
     $('buyer-dialogue').textContent=(v.inspection&&state.inspectionDone?'查緝身分已揭露。普通合法貨品仍可正常交易。':v.dialogue);
   }
@@ -195,7 +195,7 @@ function acceptedRequests(){return commissions.filter(c=>commissionStatus(state,
 function commissionSlip(c,interactive=false){
   const status=commissionStatus(state,c.id),found=commissionMatches(state,c).length;
   const stamp=status==='completed'?'已完成':status==='accepted'?(found?'待交付':'已受理'):'徵求';
-  return '<article class="request-sheet"><header><span>委託單</span><span class="request-stamp '+status+'">'+stamp+'</span></header><div class="request-body"><span class="commission-item" aria-hidden="true">'+itemVisual(items[c.itemId])+(c.level?'<b class="offer-level">'+c.level+'</b>':'')+'</span><div class="request-fields"><strong>'+esc(items[c.itemId].name)+'</strong><div class="request-rule"><span>來源</span> '+esc(c.description)+'</div><div class="request-rule"><span>報酬</span> <span class="coin-icon" aria-hidden="true"></span> '+c.price+'</div></div></div><footer><span>'+esc(visitors[c.customerId].name)+'<small>無期限</small></span>'+(interactive?(status==='available'?'<button data-accept="'+c.id+'" class="primary">接受委託</button>':status==='accepted'?'<button data-deliver="'+c.id+'" class="primary">交付</button>':''):'<b>'+ (found?'已找到 ✓':'尚未找到')+'</b>')+'</footer></article>';
+  return '<article class="request-sheet"><header><span>委託單</span><span class="request-stamp '+status+'">'+stamp+'</span></header><div class="request-body"><span class="commission-item" aria-hidden="true">'+itemVisual(items[c.itemId])+(c.level?'<b class="offer-level">'+c.level+'</b>':'')+'</span><div class="request-fields"><strong>'+esc(items[c.itemId].name)+'</strong><div class="request-rule"><span>來源</span> '+esc(c.description)+'</div><div class="request-rule"><span>報酬</span> <span class="coin-icon" aria-hidden="true"></span> '+c.price+'</div></div></div><footer><span>'+esc(visitors[c.customerId].name)+'<small>無期限</small></span>'+(interactive?(status==='available'?'<button data-accept="'+c.id+'" class="primary">接受委託</button>':status==='accepted'?'<b>已受理</b>':''):(found&&state.scene==='shop'?'<button class="primary ship-choice" data-ship-choice="'+c.id+'">✉ 寄件</button>':'<b>'+(found?'回船寄件':'尚未找到')+'</b>'))+'</footer></article>';
 }
 function updateCommissionDelivery(){
  for(const b of document.querySelectorAll('[data-deliver]'))b.disabled=!selected;
@@ -431,19 +431,40 @@ boardRoot.addEventListener('contextmenu',e=>{
   e.preventDefault();
   if(!reading&&!pointer&&!purchasePointer)applyResult(quickTransfer(state,ref));
 });
-function openInquiryJournal(){
+function openPeopleHandbook(){
  if(reading)return;
- closeDetail();const log=inquiryJournal(state);
- $('inquiry-items').innerHTML=log.cargo.map(c=>'<article class="clue-entry"><span class="clue-icon" aria-hidden="true">'+(items[c.itemId]?itemVisual(items[c.itemId]):'✦')+'</span><div><strong>'+esc(c.name)+'</strong>'+(c.visitor?'<small>'+esc(c.visitor)+'</small>':'')+'<p>'+esc(c.reply)+'</p></div></article>').join('')||'<p class="clue-empty">尚無貨物線索</p>';
- $('inquiry-people').innerHTML=log.people.map(v=>'<article class="clue-entry"><span class="clue-person" aria-hidden="true">❞</span><div><strong>'+esc(v.name)+'</strong>'+v.answers.map(a=>'<small>'+esc(a.question)+'</small><p>'+esc(a.reply)+'</p>').join('')+'</div></article>').join('')||'<p class="clue-empty">尚無來客線索</p>';
- $('inquiry-dialog').showModal();
+ closeDetail();const people=peopleHandbook(state);
+ $('handbook-people').innerHTML=people.map(v=>'<article class="character-entry"><span class="character-art">'+(v.portrait?'<img alt="" src="'+new URL('./art/'+v.portrait,import.meta.url).href+'">':esc(visitors[v.id].icon))+'</span><div><strong>'+esc(v.name)+'</strong><p>'+esc(v.description)+'</p></div></article>').join('')||'<p class="clue-empty">尚未結識重要人物</p>';
+ $('handbook-dialog').showModal();
 }
-$('inquiry-open').addEventListener('click',openInquiryJournal);
-$('menu-inquiry').addEventListener('click',()=>{$('menu-dialog').close();openInquiryJournal();});
+$('menu-handbook').addEventListener('click',()=>{$('menu-dialog').close();openPeopleHandbook();});
+let shippingRequest=null,shippingRef=null;
+function renderCommissionLog(){
+ shippingRequest=null;shippingRef=null;
+ $('commission-log').innerHTML=acceptedRequests().map(c=>commissionSlip(c)).join('');
+}
 $('commission-open').addEventListener('click',()=>{
-  if(reading||!acceptedRequests().length)return;
-  closeDetail();$('commission-log').innerHTML=acceptedRequests().map(c=>commissionSlip(c)).join('');
-  $('commission-dialog').showModal();
+ if(reading||!acceptedRequests().length)return;
+ closeDetail();renderCommissionLog();$('commission-dialog').showModal();
+});
+$('commission-log').addEventListener('click',e=>{
+ const choice=e.target.closest('[data-ship-choice]'),item=e.target.closest('[data-ship-item]');
+ if(choice){
+  shippingRequest=commissions.find(c=>c.id===choice.dataset.shipChoice);shippingRef=null;
+  const matches=commissionMatches(state,shippingRequest);
+  $('commission-log').innerHTML='<section class="ship-select"><button class="secondary" data-ship-back>‹ 返回委託單</button><h3>選擇寄出的物品</h3><div class="ship-items">'+matches.map(m=>{const inst=at(state,m);return '<button class="ship-item" data-ship-item="'+m.boardId+':'+m.index+'" aria-pressed="false"><span class="ship-art">'+itemVisual(items[inst.itemId])+'</span><strong>'+esc(itemName(inst))+'</strong><small>'+esc(state.boards[m.boardId].name)+' · '+esc(maps[inst.source]?.name??inst.source)+'</small></button>';}).join('')+'</div><button class="primary send-parcel" data-ship-send disabled>✉ 寄出</button></section>';
+ }else if(item){
+  const [boardId,index]=item.dataset.shipItem.split(':');shippingRef={boardId,index:Number(index)};
+  for(const b of $('commission-log').querySelectorAll('[data-ship-item]'))b.setAttribute('aria-pressed',String(b===item));
+  $('commission-log').querySelector('[data-ship-send]').disabled=false;
+ }else if(e.target.closest('[data-ship-back]'))renderCommissionLog();
+ else if(e.target.closest('[data-ship-send]')&&shippingRequest&&shippingRef){
+  const q=quoteCommission(state,shippingRef,shippingRequest.id),result=confirmCommission(state,q);
+  if(result.kind==='invalid'){notify(result.message,'error');return;}
+  // Commit exactly once, then play a short non-blocking postal animation.
+  $('commission-dialog').close();applyResult(result);
+  const fx=document.createElement('div');fx.className='postal-fx';fx.innerHTML='<span class="postal-envelope" aria-hidden="true">✉</span><strong>寄件完成</strong><span class="postal-reward"><i class="coin-icon"></i> +'+q.price+'</span>';document.body.append(fx);setTimeout(()=>fx.remove(),1800);
+ }
 });
 boardRoot.addEventListener('pointerover',e=>{
   if(pointer||purchasePointer||e.pointerType==='touch')return;
@@ -682,7 +703,7 @@ function showInquiry(result,topic,cargo=null){
  if(!result.reply)return;
  closeDetail();state=result.state;chatReply=result.reply;chatTopic=topic??'';chatCargo=cargo;
  const tray=document.querySelector('.visitor-grid'),scroll=tray.scrollTop;renderShop();tray.scrollTop=scroll;
- if(result.fresh)notify('✦ 新線索已記下','success');
+ if(result.fresh)notify('✦ 得到新的線索','success');
 }
 $('chat-toggle').addEventListener('click',()=>{
  const controls=$('chat-controls');controls.hidden=!controls.hidden;
@@ -692,10 +713,9 @@ $('chat-toggle').addEventListener('click',()=>{
 });
 $('chat-topics').addEventListener('click',e=>{const button=e.target.closest('[data-chat-topic]');if(!button||reading)return;showInquiry(askIdentity(state,button.dataset.chatTopic),button.dataset.chatTopic);});
 $('commission-requests').addEventListener('click',e=>{
- const accept=e.target.closest('[data-accept]'),deliver=e.target.closest('[data-deliver]');
+ const accept=e.target.closest('[data-accept]');
  if(reading)return;
  if(accept)applyResult(acceptCommission(state,accept.dataset.accept));
- if(deliver){const q=quoteCommission(state,selected,deliver.dataset.deliver);if(q.kind!=='commission-quote')notify(q.message,'error');else applyResult(confirmCommission(state,q));}
 });
 $('unpack').addEventListener('click',()=>{
   const quote=quoteUnpack(state,selected);

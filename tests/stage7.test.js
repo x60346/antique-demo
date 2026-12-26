@@ -22,7 +22,7 @@ test('all 15 series items, 3 cross recipes, 8 basic junk and 6 independent goods
   for(const id of required){assert.ok(reachable.has(id),id+' unavailable');assert.ok(Object.values(visitors).some(v=>Number.isFinite(v.prices[id])),id+' not sellable');}
 });
 test('broker legal coin and booklet create ordinary X2; restricted and stolen inputs retain both statuses and sources',()=>{
-  let s=visit({...newGame(),cash:40},'broker');const offer=visitOffers(s).find(o=>o.id==='legal-coin');
+  let s=visit({...newGame({legacy:true}),cash:40},'broker');const offer=visitOffers(s).find(o=>o.id==='legal-coin');
   s=confirmOffer(s,quoteOffer(s,offer.offerId,'bag')).state;
   assert.equal(flowLabel(at(s,b(0))),'普通');
   s.boards.bag.slots[1]=makeInstance('D2','book',{source:'warehouse'});assert.match(currentHint(s),/錢幣/);
@@ -35,7 +35,7 @@ test('broker legal coin and booklet create ordinary X2; restricted and stolen in
   s.boards.bag.slots[2]=makeInstance('D2','book2',{source:'broker'});s=gameDrop(s,b(0),b(2)).state;assert.equal(flowLabel(at(s,b(2))),'贓物・受限');
 });
 test('new local events affect stock, human preferences and warehouse only on days 3–4',()=>{
-  let s=visit(newGame(),'figure-seller');const offers=visitOffers(s);assert.equal(offers.length,2);
+  let s=visit(newGame({legacy:true}),'figure-seller');const offers=visitOffers(s);assert.equal(offers.length,2);
   s.boards.bag.slots[0]=offers[0].instance;s.boards.bag.slots[1]=offers[1].instance;s=visit(day(s),'artisan');
   assert.equal(quoteSale(s,b(0)).price,7);assert.equal(quoteSale(s,b(1)).price,5);
   s=day(s);assert.ok(journal(s).some(n=>n.id==='craft-fair'));
@@ -46,7 +46,7 @@ test('new local events affect stock, human preferences and warehouse only on day
   map=enterLocation(s,'warehouse').state;assert.equal(at(map,e(38)),null);
 });
 test('round figure variant is acquired in warehouse and gift effects remain hidden until ship confirmation',()=>{
-  let s=enterLocation(newGame(),'warehouse').state;assert.equal(itemName(at(s,e(17))),'特別圓的小人偶');s=setPacking(s,true).state;
+  let s=enterLocation(newGame({legacy:true}),'warehouse').state;assert.equal(itemName(at(s,e(17))),'特別圓的小人偶');s=setPacking(s,true).state;
   assert.deepEqual(packingGiftLocation(s),e(17));s=gameDrop(s,e(17),b(0)).state;assert.deepEqual(packingGiftLocation(s),b(0));assert.equal(quoteGift(s,b(0)).kind,'invalid');
   s=returnShip(s).state;const q=quoteGift(s,b(0));assert.equal(q.name,'特別圓的小人偶');assert.equal(q.collection,undefined);
   s=confirmGift(s,q).state;assert.equal(s.roomCollection[0].name,'特別圓的小人偶');assert.equal(at(s,b(0)),null);
@@ -54,7 +54,7 @@ test('round figure variant is acquired in warehouse and gift effects remain hidd
   assert.equal(quoteGift(s,{boardId:'cabin',index:0}).kind,'invalid');
 });
 test('inner warehouse offers direct higher tier and legal coin; repeated exploration returns fresh items',()=>{
-  let s=buy(newGame(),'axe');s=buy(s,'crowbar');s=enterLocation(s,'warehouse').state;s=gameDrop(s,b(0),e(35)).state;s=advanceMap(s).state;
+  let s=buy(newGame({legacy:true}),'axe');s=buy(s,'crowbar');s=enterLocation(s,'warehouse').state;s=gameDrop(s,b(0),e(35)).state;s=advanceMap(s).state;
   assert.equal(at(s,e(36)).itemId,'F2');const coin=at(s,e(15));assert.equal(flowLabel(coin),'普通');s=gameDrop(s,b(1),e(18)).state;assert.equal(at(s,e(22)).itemId,'F1');
   s=returnShip(setPacking(s,true).state).state;s=enterLocation(s,'warehouse').state;s=gameDrop(s,b(0),e(35)).state;s=advanceMap(s).state;assert.notEqual(at(s,e(15)).instanceId,coin.instanceId);
 });

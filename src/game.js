@@ -2,7 +2,7 @@ import {items} from './data.js';
 import {createState,makeInstance,valid,at,same,inspectDrop,drop,discard,used} from './engine.js';
 import {economy,toolShop,maps,destinations} from './game-data.js';
 
-import {initialWorld,mapAdditions,packingRequest} from './world.js';
+import {initialWorld,mapAdditions,packingRequest,randomSeed,drawVisitors,rememberVisitor} from './world.js';
 
 export {quoteSale,confirmSale} from './shop.js';
 
@@ -19,8 +19,9 @@ export const mapUsed=(state,id)=>!!state.mapObjects?.[id]?.used;
 export const nextMapId=state=>currentMap(state)?.next??null;
 export const canAdvance=state=>!isShop(state)&&!state.packing&&!!currentMap(state)?.objects.some(obj=>obj.entrance&&mapUsed(state,obj.id));
 
-export function newGame(){
-  return {...createState('mvp'),...initialWorld(),scene:'shop',cash:economy.startingCash,visits:0,sales:0,packing:false,mapObjects:null,mapId:null,day:1,open:true,visitorIndex:0,soldOffers:[],offerReads:{},toolStock:{},toolReads:{},commissionStatus:'available',commissionStatuses:{},inquiries:{items:{},visits:{}}};
+export function newGame({seed=randomSeed(),legacy=false}={}){
+  const state={scheduleSeed:legacy?null:seed,peopleHandbook:{},commissionerSeen:false,...createState('mvp'),...initialWorld(),scene:'shop',cash:economy.startingCash,visits:0,sales:0,packing:false,mapObjects:null,mapId:null,day:1,open:true,visitorIndex:0,soldOffers:[],offerReads:{},toolStock:{},toolReads:{},commissionStatus:'available',commissionStatuses:{},inquiries:{items:{},visits:{}}};
+  return rememberVisitor(legacy?state:{...state,visitorQueueDay:1,visitorQueue:drawVisitors(state)});
 }
 export function sceneCell(state,ref){
   if(ref?.boardId!=='explore'||!state.boards.explore)return null;

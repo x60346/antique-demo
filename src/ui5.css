@@ -279,3 +279,35 @@ body.shop-scene.reading .vision-backdrop{filter:hue-rotate(-155deg) saturate(1.5
 .reading .clue-mark{background:#394c4d;color:#fff1bc}
 @media(prefers-reduced-motion:reduce){body.reading.vision-shift::before{animation:none;opacity:0;transform:none}}
 @media(max-width:700px){.inquiry-pages{grid-template-columns:1fr;gap:10px}}
+
+/* Transient customers are anonymous silhouettes, never persistent portraits. */
+.shop-scene #visitor-portrait.passing .passing-portrait{filter:brightness(0) saturate(0) opacity(.83); }
+.passing-bust{position:relative;width:72%;height:88%;align-self:end;color:#394b53;filter:drop-shadow(1px 3px 3px #32414b35)}
+.passing-bust i{position:absolute;width:42%;height:45%;left:29%;top:2%;background:currentColor;border-radius:46% 46% 43% 43%}
+.passing-bust i::after{content:'';position:absolute;bottom:-16%;left:27%;width:46%;height:38%;background:currentColor;border-radius:10%}
+.passing-bust b{position:absolute;bottom:0;left:0;width:100%;height:61%;background:currentColor;border-radius:46% 46% 8% 8%/41% 41% 8% 8%}
+.passing-bust.merchant i::before{content:'';position:absolute;left:-35%;right:-35%;height:12%;top:15%;border-radius:50%;background:currentColor}
+#handbook-dialog{width:min(650px,calc(100vw - 32px));background:#fff9e6;color:#34453b;border:1px solid #ac9b75}
+#handbook-people{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.character-entry{display:flex;align-items:center;gap:12px;border-bottom:1px solid #b7ac8f;padding:10px 0;min-width:0;color:#34453b}
+.character-art{flex:none;width:72px;height:88px;display:grid;place-items:center;overflow:hidden;background:#e9dfc6;font-size:39px;border:1px solid #c6b99c;border-radius:3px}
+.character-art img{width:100%;height:100%;object-fit:contain;object-position:bottom}
+.character-entry p{font-size:14px;margin:4px 0;color:#46554c}
+.ship-select{grid-column:1/-1;color:#50442e;display:grid;gap:12px}
+.ship-select h3{margin:0;font-size:18px}
+.ship-select>[data-ship-back]{justify-self:start}
+.ship-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;max-height:43vh;overflow:auto}
+.ship-item{display:grid;place-items:center;gap:5px;padding:12px;background:#fff8e6;border:1px solid #bda77b;border-radius:5px;color:#354b43}
+.ship-item[aria-pressed=true]{outline:3px solid #487d64;outline-offset:-3px;background:#e8efdc}
+.ship-art{width:66px;height:66px;display:grid;place-items:center;font-size:40px}
+.ship-art .game-art{width:100%;height:100%}
+.ship-item small{color:#695b44;font-size:12px}
+.send-parcel{justify-self:end;min-width:120px}
+.postal-fx{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:4px;background:#fff5d9;color:#314e43;padding:14px 28px;border:2px solid #a78850;border-radius:9px;box-shadow:0 8px 25px #1b263c44;z-index:100;pointer-events:none;animation:postal-arrival 1.3s ease both}
+.postal-envelope{font-size:54px;animation:postal-envelope .6s ease both;color:#825c38}
+.postal-reward{display:flex;gap:6px;align-items:center;color:#785819;font-weight:800}
+@keyframes postal-envelope{0%{transform:translateY(20px) rotate(-12deg);opacity:0}100%{transform:translateY(0) rotate(0);opacity:1}}
+@keyframes postal-arrival{0%{opacity:0}15%,80%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.postal-fx,.postal-envelope{animation:none}}
+.ship-items{grid-template-columns:repeat(auto-fill,minmax(130px,165px));justify-content:start}
+.postal-fx{animation-duration:1.8s}

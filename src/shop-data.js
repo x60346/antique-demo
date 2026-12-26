@@ -62,7 +62,7 @@ const buyerOnly=(v)=>({...v,role:'買家',stock:[[],[]]});
 const sellerOnly=(v)=>({...v,role:'賣家',prices:{},demand:'',visitVariants:undefined,preference:undefined});
 export const visitors=Object.freeze({
   ...other,
-  commissioner:{id:'commissioner',name:'船模收藏家',icon:'🧓',role:'委託人',dialogue:'我在找幾件地方古物。願意幫忙的話，這是委託單。',demand:'',prices:{},stock:[[],[]],chats:{'指定來源':'沿岸漁灣或漁具小屋取得的才符合需求。','委託期限':'不急，找到之後再交給我就好。'}},
+  commissioner:{id:'commissioner',name:'船模收藏家',icon:'🧓',role:'委託人',dialogue:'我在找幾件地方古物。願意幫忙的話，這是委託單。',demand:'',prices:{},stock:[[],[]],chats:{'指定來源':'沿岸漁灣或漁具小屋取得的才符合需求。','委託期限':'不急，找到後寄到委託單上的地址就好。'}},
   'retired-fisher':buyerOnly(fisher),
   secondhand:sellerOnly(secondhand),
   artisan:buyerOnly(artisan),
@@ -71,6 +71,12 @@ export const visitors=Object.freeze({
   'antique-buyer':buyerOnly({...secondhand,id:'antique-buyer',name:'古物收購商',icon:'🧐',visitVariants:undefined,dialogue:'我收陶器、人偶、明信片、船模和各式舊貨。',chats:{'古物行情':secondhand.chats['古物行情']}}),
   'figure-seller':sellerOnly({...artisan,id:'figure-seller',name:'陶土人偶商',icon:'🧺',dialogue:'我帶了幾個工坊製作的人偶。'}),
   'port-buyer':buyerOnly({...broker,id:'port-buyer',name:'航海文物買家',icon:'🗺️',dialogue:'有古港錢幣、印刷品、船模或航海紀念品嗎？'}),
+});
+// Recurring-character prototypes. Everyone else is a transient customer.
+export const importantPeople=Object.freeze({
+ 'retired-fisher':{description:'熟悉沿岸漁灣與漁具的老漁民。',portrait:'retired-fisher-v1.webp'},
+ artisan:{description:'普羅旺斯人偶工匠，重視工坊印記。'},
+ broker:{description:'熟悉港區貨運與古物登錄的仲介。'}
 });
 export const commission=Object.freeze({id:'fisher-boat',customerId:'commissioner',itemId:'B1',level:1,sources:['bay','hut'],price:15,name:'找尋舊漁船模型',description:'沿岸漁灣／漁具小屋'});
 // A second independent request from the same visiting commissioner, without shifting the visit order in older saves.

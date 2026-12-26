@@ -1,6 +1,6 @@
 import {items} from './data.js';
 import {at,discard,makeInstance} from './engine.js';
-import {dayVisitors,updateWorldDay,isRisky,flowLabel,demandBonus,adjustPort,queueSaleNews,pendingNewsCount,newsStock} from './world.js';
+import {dayVisitors,legacyDayVisitors,drawVisitors,randomSeed,rememberVisitor,updateWorldDay,isRisky,flowLabel,demandBonus,adjustPort,queueSaleNews,pendingNewsCount,newsStock} from './world.js';
 import {maps} from './game-data.js';
 import {shopConfig,visitors,commission,commissions,commissionStatus} from './shop-data.js';
 
@@ -19,25 +19,29 @@ export const visitOffers=state=>{
   return [...v.stock[(state.day-1)%shopConfig.daysPerStockCycle],...newsStock(state,v.id)].map(o=>{
     // Keep legacy offer keys for split merchants so existing local saves cannot repurchase sold stock.
     const legacyId={'fishing-supplier':'retired-fisher','figure-seller':'artisan'}[v.id]??v.id;
-    const offerId=state.day+':'+dayVisitors(state).indexOf(legacyId)+':'+o.id;
+    const offerId=state.day+':'+legacyDayVisitors(state).indexOf(legacyId)+':'+o.id;
     const instance=makeInstance(o.itemId,'offer:'+offerId,{source:v.id,profile:o.profile,restrictions:o.restrictions??[],stolen:!!o.stolen,...(o.contents?{parcelContents:[...o.contents]}:{}),memoryRead:!!state.offerReads?.[offerId]});
     return {...o,offerId,instance,sold:state.soldOffers.includes(offerId)};
   });
 };
 export const sourceName=source=>maps[source]?.name??visitors[source]?.name??(source==='tool-shop'?'常設工具店':source?'其他來源':'未記錄');
+const depart=state=>({...state,commissionerSeen:state.commissionerSeen||activeVisitor(state)?.id==='commissioner',inquiries:{items:{},visits:{}}});
 export function nextVisitor(state){
   if(!activeVisitor(state))return invalid(state,'目前沒有來客。');
-  if(state.visitorIndex+1===dayVisitors(state).length)return result({...state,open:false,visitorIndex:dayVisitors(state).length},'close','今日來客已結束。可整理貨物、補充工具或前往探索。');
+  if(state.visitorIndex+1===dayVisitors(state).length)return result({...depart(state),open:false,visitorIndex:dayVisitors(state).length},'close','今日來客已結束。可整理貨物、補充工具或前往探索。');
   const visitorIndex=state.visitorIndex+1;
-  return result({...state,visitorIndex},'visitor',visitors[dayVisitors(state)[visitorIndex]].name+'來到交易櫃檯。');
+  return result(rememberVisitor({...depart(state),visitorIndex}),'visitor',visitors[dayVisitors(state)[visitorIndex]].name+'來到交易櫃檯。');
 }
 export function closeShop(state){
   if(!onShip(state)||!state.open)return invalid(state,'目前未營業。');
-  return result({...state,open:false,visitorIndex:dayVisitors(state).length},'close','已結束今日營業；未成交商品已由客人帶走。');
+  return result({...depart(state),open:false,visitorIndex:dayVisitors(state).length},'close','已結束今日營業；未成交商品已由客人帶走。');
 }
 export function openShop(state){
   if(!onShip(state)||state.open)return invalid(state,'目前無法再次營業。');
-  return result(updateWorldDay({...state,day:state.day+1,open:true,visitorIndex:0,soldOffers:[],offerReads:{}}),'open','開始新一天的營業，退休漁民來訪。');
+  let next=updateWorldDay({...state,day:state.day+1,open:true,visitorIndex:0,soldOffers:[],offerReads:{},inquiries:{items:{},visits:{}}});
+  if(next.scheduleSeed!==null){next={...next,scheduleSeed:next.scheduleSeed??randomSeed()};next={...next,visitorQueueDay:next.day,visitorQueue:drawVisitors(next)};}
+  next=rememberVisitor(next);
+  return result(next,'open','開始新一天的營業。');
 }
 export function quoteOffer(state,offerId,boardId,targetIndex=null){
   if(!activeVisitor(state)||!ownedBoard(boardId))return invalid(state,'目前沒有可交易的來客或庫存棋盤。');
@@ -56,7 +60,8 @@ export function confirmOffer(state,quote){
   const o=visitOffers(state).find(o=>o.offerId===fresh.offerId),v=activeVisitor(state);
   const board=state.boards[fresh.boardId],slots=[...board.slots];
   slots[fresh.index]=o.instance;
-  return result({...state,cash:state.cash-fresh.price,nextId:state.nextId+1,soldOffers:[...state.soldOffers,o.offerId],boards:{...state.boards,[board.id]:{...board,slots}}},'buy','成交：購入'+items[o.itemId].name+'，支付 '+o.price+' 金錢。');
+  const inquiryItems={...state.inquiries?.items};delete inquiryItems[o.instance.instanceId];
+  return result({...state,inquiries:{...state.inquiries,items:inquiryItems,visits:state.inquiries?.visits??{}},cash:state.cash-fresh.price,nextId:state.nextId+1,soldOffers:[...state.soldOffers,o.offerId],boards:{...state.boards,[board.id]:{...board,slots}}},'buy','成交：購入'+items[o.itemId].name+'，支付 '+o.price+' 金錢。');
 }
 export function quoteSale(state,ref){
   const v=activeVisitor(state);
@@ -94,25 +99,25 @@ const setCommissionStatus=(s,c,status)=>c.id===commission.id?{...s,commissionSta
 export function acceptCommission(state,id=commission.id){
   const c=commissions.find(c=>c.id===id);
   if(!c||activeVisitor(state)?.id!==c.customerId||commissionStatus(state,id)!=='available')return invalid(state,'目前沒有可接受的委託。');
-  return result(setCommissionStatus(state,c,'accepted'),'commission','已接受「'+c.name+'」。');
+  return result(setCommissionStatus({...state,commissionerSeen:true},c,'accepted'),'commission','已接受「'+c.name+'」。');
 }
 export function quoteCommission(state,ref,id=commission.id){
   const c=commissions.find(c=>c.id===id);
-  if(!c||activeVisitor(state)?.id!==c.customerId||commissionStatus(state,id)!=='accepted')return invalid(state,'請先接受委託，並在委託人來訪時交付。');
+  if(!c||!onShip(state)||commissionStatus(state,id)!=='accepted')return invalid(state,'請先接受委託，並回船寄件。');
   const inst=ownedBoard(ref?.boardId)?at(state,ref):null;
   if(!inst||inst.locked||isRisky(inst)||inst.itemId!==c.itemId||(items[inst.itemId].level??null)!==c.level)return invalid(state,'需求不符：需要'+items[c.itemId].name+'。');
   if(!c.sources.includes(inst.source))return invalid(state,'來源不符：需要從'+c.description+'取得。');
-  return {kind:'commission-quote',commissionId:id,visitKey:visitKey(state),ref:{...ref},instanceId:inst.instanceId,price:c.price};
+  return {kind:'commission-quote',commissionId:id,ref:{...ref},instanceId:inst.instanceId,price:c.price};
 }
 export function confirmCommission(state,quote){
   if(quote?.kind!=='commission-quote')return invalid(state,'沒有待確認的委託交付。');
   const c=commissions.find(c=>c.id===(quote.commissionId??commission.id));
   if(!c)return invalid(state,'委託不存在。');
   const fresh=quoteCommission(state,quote.ref,c.id);
-  if(fresh.kind!=='commission-quote'||fresh.visitKey!==quote.visitKey||fresh.instanceId!==quote.instanceId||fresh.price!==quote.price)return invalid(state,'交付條件已改變，請重新確認。');
+  if(fresh.kind!=='commission-quote'||fresh.instanceId!==quote.instanceId||fresh.price!==quote.price)return invalid(state,'交付條件已改變，請重新確認。');
   const removed=discard(state,quote.ref);
   const souvenir=c.id===commission.id?{name:'收藏家的感謝明信片',icon:'✉️',note:'收藏家為尋回指定船模致謝。這是紀念物，不是販售庫存。'}:null;
-  return result(adjustPort(setCommissionStatus({...removed.state,cash:state.cash+fresh.price,sales:state.sales+1,shipCollection:souvenir?[...state.shipCollection,souvenir]:state.shipCollection},c,'completed'),{economy:3}),'commission','完成「'+c.name+'」，取得 '+fresh.price+' 金錢。');
+  return result(adjustPort(setCommissionStatus({...removed.state,cash:state.cash+fresh.price,sales:state.sales+1,shipCollection:souvenir?[...state.shipCollection,souvenir]:state.shipCollection},c,'completed'),{economy:3}),'commission','寄件完成：「'+c.name+'」，取得 '+fresh.price+' 金錢。');
 }
 export function quoteUnpack(state,ref){
   if(!onShip(state)||!ownedBoard(ref?.boardId))return invalid(state,'請在船上整理貨物時拆包。');
