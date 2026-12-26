@@ -1,0 +1,118 @@
+/* PC preview: one continuous layout, regardless of window ratio.
+   Minimum work area protects pointer targets; smaller browser windows scroll
+   instead of switching to the old single-column/overlapping scene. */
+body:is(.shop-scene,.exploring){
+  --workspace-min:680px;
+  --workspace-gap:clamp(8px,1vw,14px);
+  display:flex;flex-direction:column;
+  min-width:var(--workspace-min);
+  min-height:100dvh;height:max(100dvh,630px);overflow:auto;
+}
+body:is(.shop-scene,.exploring) .top{
+  flex:0 0 auto;flex-wrap:nowrap;min-height:52px;
+  width:100%;max-width:2000px;margin-inline:auto;padding:5px clamp(10px,1.5vw,24px);
+}
+body:is(.shop-scene,.exploring) main{
+  width:100%;max-width:2000px;margin:0 auto;flex:1;
+  min-height:0;overflow:visible;padding:4px clamp(9px,1.3vw,22px) 10px;gap:0;
+}
+body:is(.shop-scene,.exploring) .game-layout{
+  flex:1;min-height:0;align-items:stretch;gap:var(--workspace-gap);
+  --gap:5px;
+}
+.shop-scene .game-layout:not(.exploration-layout){
+  /* The top scene gets the remaining room; the boards never become shallow strips. */
+  grid-template-columns:minmax(0,3fr) minmax(0,2fr);
+  grid-template-rows:minmax(315px,1fr) clamp(235px,calc((100dvh - 66px)*.46),calc(min(100vw,2000px)*.32 + 24px));
+  min-height:550px;
+}
+.shop-scene #trade{grid-column:1/-1;grid-row:1;min-height:315px;min-width:0;container-type:inline-size}
+.shop-scene .game-layout .board[data-board="cabin"]{
+  grid-column:1;grid-row:2;padding:49px 12px 12px 66px;
+}
+.shop-scene .game-layout .board[data-board="bag"]{
+  grid-column:2;grid-row:2;padding:49px 12px 12px;
+}
+body:is(.shop-scene,.exploring) .game-layout .board .grid{
+  flex:none;max-width:none;max-height:none;gap:var(--gap);margin:auto;
+}
+body:is(.shop-scene,.exploring) .game-layout .board .grid .slot{
+  aspect-ratio:1;width:var(--cell);height:var(--cell);
+}
+.game-layout .board[data-board="bag"] .play-books{top:7px;right:9px;gap:5px}
+.shop-scene .game-layout .board[data-board="bag"] .grid{margin:0 auto auto!important}
+.shop-scene .game-layout .board[data-board="cabin"] .grid{margin:0 auto auto!important}
+.game-layout .board[data-board="bag"] #commission-open{top:7px;left:10px}
+
+.shop-scene #trade .visitor-content{
+  left:clamp(100px,12cqw,210px);right:43%;width:auto;
+  top:10px;bottom:70px;gap:7px;min-height:0;
+}
+.shop-scene #trade .visitor-content .visitor-top,
+.shop-scene #trade .visitor-panel:has(.offer-section:not([hidden])) .visitor-content .visitor-top{
+  left:auto;top:auto;width:100%;max-height:65%;padding:9px 11px;
+  overflow:auto;scrollbar-width:thin;
+}
+.shop-scene #trade .visitor-content .visitor-grid,
+.shop-scene #trade .visitor-panel:has(.offer-section:not([hidden])) .visitor-content .visitor-grid{
+  left:auto;bottom:auto;width:100%;max-height:none;flex:0 1 auto;overflow:auto;scrollbar-width:thin;
+}
+.shop-scene #trade #offers{grid-template-columns:repeat(auto-fit,minmax(90px,1fr));align-items:stretch}
+.shop-scene #trade #scene-tools{left:8px;top:10px;width:82px;min-width:0}
+.shop-scene #trade #shop-day{left:8px;top:98px;bottom:auto;width:82px;min-width:0}
+.shop-scene #trade #scene-map{right:8px;left:auto;top:10px;width:clamp(95px,14cqw,190px);min-height:0}
+.shop-scene #trade .map-drawing{height:clamp(45px,7cqw,95px)}
+.shop-scene #trade #scene-companion{right:8px;bottom:9px;width:clamp(90px,15cqw,190px)}
+.shop-scene #trade #scene-companion .companion-icon img{height:clamp(78px,14dvh,150px);width:auto}
+.shop-scene #trade #scene-companion .companion-bubble{right:0;bottom:100%;max-width:220px}
+.shop-scene #trade #next-visitor{right:20%;bottom:5px}
+.shop-scene #trade #scene-news{left:8px;bottom:9px;width:95px;height:65px}
+.shop-scene #trade #scene-news strong{font-size:15px}
+.shop-scene #visitor-portrait{left:57%!important;width:25%;height:84%!important;bottom:12%!important}
+.shop-scene #trade #tools-panel{
+  left:clamp(100px,12cqw,210px);top:10px;right:20%;width:auto;
+  max-height:calc(100% - 80px);overflow:auto;padding:10px;scrollbar-width:thin;
+}
+.shop-scene #trade #tool-offers{grid-template-columns:repeat(auto-fit,minmax(84px,1fr))}
+.shop-scene #trade #closed-shop{left:clamp(100px,12cqw,210px);top:10px;max-width:44%;width:max-content}
+.exploring:is(body){height:max(100dvh,535px)}
+.exploring .game-layout.exploration-layout{
+  grid-template-columns:minmax(0,2fr) minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr) auto;
+  min-height:470px;
+}
+.exploring .game-layout .board[data-board="explore"]{
+  grid-column:1;grid-row:1/3;padding:12px;
+}
+.exploring .game-layout .board[data-board="explore"] .board-head{
+  min-height:49px;padding-right:116px;
+}
+.exploring .game-layout .board[data-board="bag"]{
+  grid-column:2;grid-row:1;min-height:0;padding:53px 12px 12px;
+}
+.exploring #explore-controls{grid-column:2;grid-row:2}
+.exploring #explore-controls button{min-height:44px;padding:6px;gap:6px}
+.exploring #explore-controls .nav-art{width:32px;height:32px}
+.exploring .board[data-board="explore"] #explore-companion .companion-bubble{
+  min-width:0;max-width:clamp(145px,25vw,385px);width:clamp(145px,25vw,385px);
+}
+
+.shop-scene .board[data-board="cabin"] #read-toggle{top:49px}
+.shop-scene .board[data-board="cabin"] #collection{top:109px}
+.shop-scene #trade .visitor-content .visitor-top{max-height:58%}
+
+/* The tray can use the free counter surface on shorter windows; that space
+   is kept clear of the newspaper and bell by the horizontally reserved rail. */
+body:is(.shop-scene,.exploring) .top{flex-direction:row}
+body:is(.shop-scene,.exploring) .header-right{flex-direction:row;flex-wrap:nowrap}
+.shop-scene #trade .visitor-content{
+  bottom:clamp(18px,calc((100dvh - 650px)*.13 + 18px),70px);
+}
+.shop-scene #trade #offers{grid-template-columns:repeat(auto-fit,minmax(76px,1fr))}
+.shop-scene #trade #tools-panel{max-height:calc(100% - 22px)}
+.shop-scene #trade #tool-offers{grid-template-columns:repeat(6,minmax(0,1fr))}
+@container (max-width: 720px){
+  .shop-scene #trade #tool-offers{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+/* Short windows intentionally scroll the page rather than hide cells;
+   the game still fills the actual viewport when there is enough room. */

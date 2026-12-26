@@ -19,7 +19,8 @@ function measure(board, bounded) {
 function sizeBoards(container, bounded) {
   const boards=[...container.querySelectorAll('.board')];
   if(!boards.length || !container.getBoundingClientRect().width) return 0;
-  const cell=sharedCellSize(boards.map(b=>measure(b,bounded)));
+  const gap=Number.parseFloat(getComputedStyle(boards[0].querySelector(".grid")).columnGap)||CELL_GAP;
+  const cell=sharedCellSize(boards.map(b=>measure(b,bounded)),gap);
   container.style.setProperty('--cell',cell+'px');
   return cell;
 }
@@ -28,9 +29,8 @@ function init() {
   const boardRoot=document.getElementById('boards');
   const dialog=document.getElementById('layout-test-dialog');
   const test=document.getElementById('layout-test');
-  const mq=matchMedia('(min-width: 1050px) and (min-height: 640px)');
   const measureNow=()=>{
-    const size=sizeBoards(layout,mq.matches);
+    const size=sizeBoards(layout,true);
     if(size) document.documentElement.style.setProperty("--cell",size+"px");
     if(dialog.open) {
       const cell=sizeBoards(test,true);
@@ -43,7 +43,7 @@ function init() {
   resize.observe(layout);
   const observeBoards=()=>{resize.disconnect();resize.observe(layout);resize.observe(test);boardRoot.querySelectorAll('.board').forEach(b=>resize.observe(b));schedule()};
   new MutationObserver(observeBoards).observe(boardRoot,{childList:true});
-  observeBoards();mq.addEventListener('change',schedule);
+  observeBoards();window.addEventListener('resize',schedule);
   document.getElementById('layout-test-open')?.addEventListener('click',()=>{
     const bounds=layout.querySelector('[data-board="cabin"]')?.getBoundingClientRect();
     const bag=layout.querySelector('[data-board=bag]')?.getBoundingClientRect();
