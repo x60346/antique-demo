@@ -1,5 +1,6 @@
 import {sceneArt,itemArt,artUrl,mapUrl,atlasSprite} from './explore-art.js';
-import {itemName,items,recipes} from './data.js';
+import {itemName,items} from './data.js';
+import {recipeBook} from './recipe-view.js';
 import {at,same,used} from './engine.js';
 import {toolShop,maps} from './game-data.js';
 import {newGame,visibleBoards,sceneCell,gameDrop,inspectGameDrop,quickTransfer,defaultPurchaseBoard,enterBay,enterLocation,currentMap,nextMapId,canAdvance,advanceMap,setPacking,returnShip,cashPrice,quoteBuy,confirmBuy,quoteSale,confirmSale,bagHasKnife,toolOfferInstance} from './game.js';
@@ -234,10 +235,7 @@ function renderWorld(){
   $('port-update').textContent='第 '+state.day+' 日｜'+editionArticles(state,state.day).length+' 則新報導';
   updateNewsBadge();
   $('collection').hidden=state.scene!=='shop';
-  $('recipes').innerHTML=recipes.map(r=>{
-    const known=r.type!=='cross'||state.knownRecipes.includes(r.output);
-    return known?`<div class="recipe"><span>${r.inputs.map(id=>items[id].name).join(' ＋ ')}</span><b>→</b><span class="result ${r.type==='cross'?'cross':''}">${items[r.output].name}${r.type==='cross'?'（跨系列）':''}</span></div>`:'<div class="recipe"><span>未發現的跨系列配方</span><b>→</b><span>？</span></div>';
-  }).join('');
+
 }
 function updateNewsBadge(){
   const unread=unreadEditions(state,seenNews).length>0;
@@ -287,9 +285,12 @@ $('hint').addEventListener('click',()=>{
   bubble.textContent=lines[companionCursor++%lines.length];
   bubble.hidden=false;$('hint').setAttribute('aria-expanded','true');
 });
+function itemTileContents(p,badges=''){
+  return `${p.level?'<span class="level" aria-hidden="true">'+p.level+'</span>':''}${badges}<span class="icon" aria-hidden="true">${itemVisual(p)}</span>`;
+}
 function inventoryItemContents(inst){
   const p=items[inst.itemId];
-  return `${p.level?'<span class="level" aria-hidden="true">'+p.level+'</span>':''}${isRisky(inst)?'<span class="risk-dot" title="'+flowLabel(inst)+'">!</span>':''}${knownInquiry(state,inst.instanceId)?'<span class="clue-mark" aria-label="有詢問紀錄">✦</span>':''}<span class="icon" aria-hidden="true">${itemVisual(p)}</span>`;
+  return itemTileContents(p,(isRisky(inst)?'<span class="risk-dot" title="'+flowLabel(inst)+'">!</span>':'')+(knownInquiry(state,inst.instanceId)?'<span class="clue-mark" aria-label="有詢問紀錄">✦</span>':''));
 }
 function renderBoards(){
   renderContext();
@@ -350,9 +351,11 @@ function renderDetail(){
   $('detail').innerHTML=itemDetailMarkup(inst);
   positionDetail(ref);
 }
+function itemDefinitionMarkup(p,name=p.name,extras=''){
+  return `<div class="item-detail"><span class="detail-icon" aria-hidden="true">${itemVisual(p)}</span><div><h4 class="detail-item-title">${esc(name)}${p.level?'<span class="detail-level" aria-label="等級 '+p.level+'">'+p.level+'</span>':''}</h4><p>${esc(p.description)}</p>${extras}</div></div>`;
+}
 function itemDetailMarkup(inst){
-  const p=items[inst.itemId];
-  return `<div class="item-detail"><span class="detail-icon" aria-hidden="true">${itemVisual(p)}</span><div><h4 class="detail-item-title">${esc(itemName(inst))}${p.level?'<span class="detail-level" aria-label="等級 '+p.level+'">'+p.level+'</span>':''}</h4><p>${esc(p.description)}</p>${isRisky(inst)?'<p>'+flowTag(inst)+'</p>':''}${memoryDetails(inst)}${testimony(inst)}</div></div>`;
+  return itemDefinitionMarkup(items[inst.itemId],itemName(inst),(isRisky(inst)?'<p>'+flowTag(inst)+'</p>':'')+memoryDetails(inst)+testimony(inst));
 }
 function positionDetail(ref){
   const el=slotEl(ref);if(el)positionInspection(el,false);
@@ -385,13 +388,13 @@ function closeDetail(){
   $('item-popover').hidden=true;$('item-popover').classList.remove('pinned');
   if($('item-popover').parentElement!==itemPopoverHome)itemPopoverHome.append($('item-popover'));
 }
-function queueInspection(el,ref=null,offer=null,delivery=false){
+function queueInspection(el,ref=null,offer=null,modal=null){
   if(reading||pointer||purchasePointer||detailPinned||offerPinned||!el)return;
   clearTimeout(hoverTimer);hover=null;$('item-popover').hidden=true;
-  const anchor={el,ref,offer,delivery};hoverAnchor=anchor;
+  const anchor={el,ref,offer,modal};hoverAnchor=anchor;
   hoverTimer=setTimeout(()=>{
     if(hoverAnchor!==anchor||pointer||purchasePointer||!el.isConnected||reading)return;
-    if(delivery)showDeliveryInspection(el,ref);
+    if(modal)modal(el,ref);
     else if(offer)showOfferInspection(offer.id,offer.kind,el,false);
     else{hover=ref;renderDetail();}
   },400);
@@ -463,26 +466,29 @@ function openDeliveryChoice(id,mode,fromCounter=false){
  closeDetail();
  const matches=commissionMatches(state,shippingRequest).filter(m=>mode==='ship'||m.boardId==='bag');
  const chosenLabel=mode==='ship'?'選擇放入包裹的物品':'選擇交付的背包物品';
- const candidate=m=>{const inst=at(state,m),p=items[inst.itemId];return '<button class="slot occupied ship-item '+(inst.memoryRead?'memory-seen':'')+' '+(isRisky(inst)?'risk-slot':'')+'" data-ship-item="'+m.boardId+':'+m.index+'" aria-label="'+esc(label(m)+'，'+itemName(inst)+(p.level?'，等級 '+p.level:''))+'" aria-pressed="false">'+inventoryItemContents(inst)+'</button>'};
+ const candidate=m=>{const inst=at(state,m),p=items[inst.itemId];return '<button class="slot occupied reference-slot ship-item '+(inst.memoryRead?'memory-seen':'')+' '+(isRisky(inst)?'risk-slot':'')+'" data-ship-item="'+m.boardId+':'+m.index+'" aria-label="'+esc(label(m)+'，'+itemName(inst)+(p.level?'，等級 '+p.level:''))+'" aria-pressed="false">'+inventoryItemContents(inst)+'</button>'};
  const groups=['cabin','bag'].map(boardId=>{const group=matches.filter(m=>m.boardId===boardId);return group.length?'<section class="delivery-group" data-origin="'+boardId+'"><h4>'+esc(state.boards[boardId].name)+'</h4><div class="delivery-grid">'+group.map(candidate).join('')+'</div></section>':''}).join('');
  $('commission-log').innerHTML='<section class="ship-select"><button class="secondary" data-ship-back>返回委託單</button><div class="delivery-heading"><h3>'+chosenLabel+'</h3><span class="delivery-reward"><i class="coin-icon"></i> '+shippingRequest.price+'</span></div><div class="delivery-layout"><div class="ship-items">'+groups+'</div><div class="parcel-preview"><div class="parcel-slot" id="parcel-slot" aria-label="尚未選擇物品"><span aria-hidden="true">＋</span></div><strong id="parcel-name">'+(mode==='ship'?'待寄包裹':'待交貨物')+'</strong><small id="parcel-location"></small><button class="primary send-parcel" data-ship-send disabled>'+(mode==='ship'?'✉ 寄出':'交貨')+'</button></div></div></section>';
  if(!$('commission-dialog').open)$('commission-dialog').showModal();
 }
-function showDeliveryInspection(el,ref){
- const inst=at(state,ref);if(!inst||!$('commission-dialog').open)return;
+function showModalInspection(dialog,el,markup){
+ if(!dialog.open)return;
  const popup=$('item-popover');
- let area=$('commission-dialog').querySelector('.delivery-inspect');
- if(!area){area=document.createElement('div');area.className='inspect-area delivery-inspect';$('commission-dialog').append(area);}
- area.append(popup);$('detail-id').textContent=label(ref);
- $('detail').className='details';$('detail').innerHTML=itemDetailMarkup(inst);
+ let area=dialog.querySelector('.modal-inspect');
+ if(!area){area=document.createElement('div');area.className='inspect-area modal-inspect';dialog.append(area);}
+ area.append(popup);$('detail-id').textContent='';
+ $('detail').className='details';$('detail').innerHTML=markup;
  $('unpack').hidden=true;popup.hidden=false;positionInspection(el);
+}
+function showDeliveryInspection(el,ref){
+ const inst=at(state,ref);if(inst)showModalInspection($('commission-dialog'),el,itemDetailMarkup(inst));
 }
 function queueDeliveryInspection(e){
  const el=e.target.closest('[data-ship-item]');
  if(!el||e.pointerType==='touch')return;
  if(hoverAnchor?.el===el)return;
  const [boardId,index]=el.dataset.shipItem.split(':');
- closeDetail();queueInspection(el,{boardId,index:Number(index)},null,true);
+ closeDetail();queueInspection(el,{boardId,index:Number(index)},null,showDeliveryInspection);
 }
 $('commission-log').addEventListener('pointerover',queueDeliveryInspection);
 $('commission-log').addEventListener('pointerout',e=>{const el=e.target.closest('[data-ship-item]');if(el&&!el.contains(e.relatedTarget))closeDetail();});
@@ -626,8 +632,8 @@ document.addEventListener('pointerdown',e=>{
   if(reading&&!e.target.closest('.slot,[data-offer-card],[data-tool-card],#read-toggle'))$('read-panel').hidden=true;
   if(!e.target.closest('.companion')){$('companion-message').hidden=true;$('hint').setAttribute('aria-expanded','false');}
 });
-window.addEventListener('resize',()=>{if(!$('item-popover').hidden){if(hoverAnchor?.offer||hoverAnchor?.delivery)positionInspection(hoverAnchor.el,!!hoverAnchor.offer);else positionDetail(detailPinned||hover);}});
-window.addEventListener('scroll',()=>{if(!$('item-popover').hidden){if(hoverAnchor?.offer||hoverAnchor?.delivery)positionInspection(hoverAnchor.el,!!hoverAnchor.offer);else positionDetail(detailPinned||hover);}},{passive:true});
+window.addEventListener('resize',()=>{if(!$('item-popover').hidden){if(hoverAnchor?.offer||hoverAnchor?.modal)positionInspection(hoverAnchor.el,!!hoverAnchor.offer);else positionDetail(detailPinned||hover);}});
+window.addEventListener('scroll',()=>{if(!$('item-popover').hidden){if(hoverAnchor?.offer||hoverAnchor?.modal)positionInspection(hoverAnchor.el,!!hoverAnchor.offer);else positionDetail(detailPinned||hover);}},{passive:true});
 $('detail-close').addEventListener('click',closeDetail);
 window.addEventListener('keydown',e=>{if(e.code==='KeyR'&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.target.closest('input,textarea,select,[contenteditable=true]')&&!document.querySelector('dialog[open]')){e.preventDefault();setReading(!reading);return;}if(e.key==='Escape'&&!document.querySelector('dialog[open]')){if(reading){setReading(false);return;}if(pointer?.dragging)endPointer({pointerId:pointer.id},true);if(purchasePointer?.dragging)endPurchase({pointerId:purchasePointer.id},true);selected=null;closeDetail();renderBoards();}});
 function confirmAction(title,body,action){confirmation=action;$('confirm-title').textContent=title;$('confirm-text').textContent=body;$('confirm').showModal();}
@@ -768,7 +774,39 @@ function requestAdvance(){
   if(!left){applyResult(advanceMap(state));return;}
   confirmAction('前往'+name+'？','無法回到前一張地圖。'+(left?'地圖仍有 '+left+' 件物品，未帶走的物品不會保留。':'未帶走的物品不會保留。')+'只有背包內容會帶入下一張地圖。',()=>applyResult(advanceMap(state)));
 }
-$('recipes-open').addEventListener('click',()=>{if(!reading){closeDetail();$('recipes-dialog').showModal();}});
+let recipeTab='ordinary';
+const recipeTile=id=>{const p=items[id];return '<button type="button" class="slot occupied reference-slot recipe-tile" data-recipe-item="'+id+'" aria-label="'+esc(p.name+(p.level?'，等級 '+p.level:''))+'">'+itemTileContents(p)+'</button>';};
+const recipeArrow='<span class="recipe-arrow" aria-label="合成"><span aria-hidden="true">×2</span><b aria-hidden="true">→</b></span>';
+function renderRecipeBook(){
+ const data=recipeBook(state.knownRecipes);
+ for(const b of $('recipes-dialog').querySelectorAll('[data-recipe-tab]'))b.setAttribute('aria-pressed',String(b.dataset.recipeTab===recipeTab));
+ const row=chain=>'<section class="recipe-chain"><h3>'+esc(chain.title)+'</h3><div class="recipe-route">'+chain.nodes.map(recipeTile).join(recipeArrow)+'</div></section>';
+ if(recipeTab==='ordinary'){
+  const split=Math.ceil(data.chains.length/2);
+  $('recipes').innerHTML='<div class="recipe-page">'+data.chains.slice(0,split).map(row).join('')+'</div><div class="recipe-page">'+data.chains.slice(split).map(row).join('')+'</div>';
+ }else{
+  const known=data.cross.map(r=>'<section class="cross-recipe"><div class="recipe-route">'+recipeTile(r.inputs[0])+'<span class="recipe-operator" aria-label="加上">＋</span>'+recipeTile(r.inputs[1])+'<span class="recipe-operator" aria-label="合成">→</span>'+recipeTile(r.output)+'</div></section>');
+  const unknown=Array.from({length:data.unknown},()=>'<section class="cross-recipe undiscovered" aria-label="尚未發現的配方"><span class="recipe-unknown" aria-hidden="true">?</span><span>尚未發現</span></section>');
+  const cards=[...known,...unknown];const split=Math.ceil(cards.length/2);
+  $('recipes').innerHTML='<div class="recipe-page">'+cards.slice(0,split).join('')+'</div><div class="recipe-page">'+cards.slice(split).join('')+'</div>';
+ }
+}
+function recipeInspect(el,id){if(items[id])showModalInspection($('recipes-dialog'),el,itemDefinitionMarkup(items[id]));}
+function queueRecipeInspection(e){
+ const el=e.target.closest('[data-recipe-item]');if(!el||e.pointerType==='touch'||hoverAnchor?.el===el)return;
+ closeDetail();queueInspection(el,el.dataset.recipeItem,null,recipeInspect);
+}
+$('recipes-dialog').addEventListener('click',e=>{
+ const t=e.target.closest('[data-recipe-tab]');if(t&&t.dataset.recipeTab!==recipeTab){closeDetail();recipeTab=t.dataset.recipeTab;renderRecipeBook();return;}
+ const el=e.target.closest('[data-recipe-item]');if(el)queueRecipeInspection(e);
+});
+$('recipes').addEventListener('pointerover',queueRecipeInspection);
+$('recipes').addEventListener('pointerout',e=>{const el=e.target.closest('[data-recipe-item]');if(el&&!el.contains(e.relatedTarget))closeDetail();});
+$('recipes').addEventListener('focusin',queueRecipeInspection);
+$('recipes').addEventListener('focusout',e=>{if(e.target.closest('[data-recipe-item]'))closeDetail();});
+$('recipes-dialog').addEventListener('scroll',closeDetail,true);
+$('recipes-dialog').addEventListener('close',closeDetail);
+$('recipes-open').addEventListener('click',()=>{if(!reading){closeDetail();renderRecipeBook();$('recipes-dialog').showModal();}});
 function refreshMenu(){
   $('save-error').textContent='';
   try{const saved=loadSave(localStorage);$('save-summary').textContent='上次存檔：第 '+saved.state.day+' 日 · '+saved.state.cash+' 金錢 · '+(saved.state.mapId?maps[saved.state.mapId].name:'船上')+' · '+new Date(saved.savedAt).toLocaleString('zh-TW');$('load-game').disabled=false;}

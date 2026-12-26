@@ -356,9 +356,36 @@ body.shop-scene.reading .vision-backdrop{filter:hue-rotate(-155deg) saturate(1.5
 .delivery-layout .ship-items{display:flex;flex-direction:column;gap:12px;align-content:start;overflow:auto;padding:3px;max-height:43vh}
 .delivery-group h4{font-size:13px;color:#554834;margin:0 0 5px}
 .delivery-grid{display:grid;grid-template-columns:repeat(auto-fill,72px);gap:6px}
-.delivery-grid .ship-item.slot{display:flex;position:relative;aspect-ratio:1;width:72px;height:72px;min-height:0;padding:3px;background:#fff7e9;border:1px solid #b7a58a;border-radius:9px;color:#435953;box-shadow:none}
-.delivery-grid .ship-item.slot .icon{font-size:46px;line-height:1.05;filter:drop-shadow(0 1px 1px #6e5f4720)}
-.delivery-grid .ship-item.slot .level{position:absolute;top:auto;left:auto;right:2px;bottom:2px;display:grid;place-items:center;min-width:18px;height:18px;padding:0 3px;border-radius:5px;border:1px solid #fff8df;background:#486968;color:#fffdf4;font-size:13px;font-weight:800;line-height:1;z-index:2}
+.reference-slot.slot{display:flex;position:relative;aspect-ratio:1;width:72px;height:72px;min-height:0;padding:3px;background:#fff7e9;border:1px solid #b7a58a;border-radius:9px;color:#435953;box-shadow:none}
+.reference-slot.slot .icon{font-size:46px;line-height:1.05;filter:drop-shadow(0 1px 1px #6e5f4720)}
+.reference-slot.slot .level{position:absolute;top:auto;left:auto;right:2px;bottom:2px;display:grid;place-items:center;min-width:18px;height:18px;padding:0 3px;border-radius:5px;border:1px solid #fff8df;background:#486968;color:#fffdf4;font-size:13px;font-weight:800;line-height:1;z-index:2}
 .delivery-grid .ship-item.slot[aria-pressed=true]{outline:3px solid #487d64;outline-offset:-3px;background:#e8efdc}
-.delivery-grid .ship-item.slot .icon:has(.game-art){width:76%;height:76%}
-#commission-dialog .delivery-inspect{height:0;min-height:0}
+.reference-slot.slot .icon:has(.game-art){width:76%;height:76%}
+.world-dialog .modal-inspect{height:0;min-height:0}
+
+/* A compact, two-page recipe book: the same inventory tiles in merge order. */
+#recipes-dialog{width:min(1000px,calc(100vw - 36px));max-height:90vh;background:#76523a;border:1px solid #694832;border-radius:9px;padding:8px;color:#3e5147}
+.recipe-book-shell{background:#efe4cb;border-radius:4px;padding:14px 16px 16px;box-shadow:inset 0 0 0 1px #b3a184}
+.recipe-book-header{display:flex;align-items:center;justify-content:space-between;padding:0 4px 12px}
+.recipe-book-header h2{font-size:22px;font-weight:750;color:#3e5147;margin:0}
+.recipe-tabs{display:flex;gap:5px;padding-left:10px;align-items:end}
+.recipe-tabs button{border:1px solid #ad9b7c;border-bottom:0;border-radius:6px 6px 0 0;background:#d9c6a3;color:#5e4e39;padding:9px 19px;font-size:15px;font-weight:700;box-shadow:none}
+.recipe-tabs button[aria-pressed=true]{background:#526e60;color:#fff6dd;border-color:#465f52}
+.recipe-spread{display:grid;grid-template-columns:1fr 1fr;gap:0;min-height:420px;border:1px solid #ae9d7e;border-radius:4px;background:#fff7e5}
+.recipe-page{padding:12px 22px;min-width:0;background:linear-gradient(90deg,#f1e6ce,#fff8e8 9%,#fff8e8 91%,#ecdfc5)}
+.recipe-page+ .recipe-page{border-left:1px solid #b8a98d;background:linear-gradient(90deg,#eadbc0,#fff8e8 9%,#fff8e8 95%,#f1e6ce)}
+.recipe-chain{padding:12px 0 16px;border-bottom:1px solid #d6c8ac}
+.recipe-chain:last-child{border:0}
+#recipes-dialog .recipe-chain h3{font-size:15px;line-height:1.2;margin:0 0 9px;color:#51644f}
+.recipe-route{display:flex;align-items:center;gap:7px;min-width:0}
+.recipe-route .reference-slot.slot{width:clamp(52px,6vw,76px);height:clamp(52px,6vw,76px);flex:none}
+.recipe-arrow{display:grid;place-items:center;flex:0 0 32px;align-content:center;color:#87754e;line-height:1;gap:1px}
+.recipe-arrow span{font-size:12px;font-weight:700}
+.recipe-arrow b{font-size:25px;font-weight:500}
+.recipe-operator{flex:0 0 32px;text-align:center;font-size:24px;color:#87754e}
+.cross-recipe{padding:17px 0;border-bottom:1px solid #d6c8ac;min-height:100px;display:flex;align-items:center}
+.cross-recipe:last-child{border:0}
+.cross-recipe.undiscovered{gap:12px;color:#867859;font-size:14px}
+.recipe-unknown{width:72px;height:72px;border:1px dashed #bba889;border-radius:9px;display:grid;place-items:center;font-size:36px;background:#eee1c8;color:#a08e6d}
+.reference-slot:focus-visible,.recipe-tabs button:focus-visible{outline:2px solid #337a67;outline-offset:2px}
+@media(max-width:760px){#recipes-dialog .recipe-spread{grid-template-columns:1fr}.recipe-page+ .recipe-page{border-left:0;border-top:1px solid #b8a98d}.recipe-page{padding:8px 14px}}
