@@ -8,15 +8,17 @@ import {commission} from './shop-data.js';
 import {activeVisitor,visitOffers,nextVisitor,closeShop,openShop,quoteOffer,confirmOffer,acceptCommission,quoteCommission,confirmCommission,quoteUnpack,confirmUnpack} from './shop.js';
 
 import {readInventory,readOffer,readToolOffer,readScene,readVisibleMemories,memoryText} from './memory.js';
-import {journal,flowLabel,isRisky,dayVisitors,companionLines,pendingNewsCount} from './world.js';
+import {flowLabel,isRisky,dayVisitors,companionLines} from './world.js';
 import {sceneMemories} from './memory-data.js';
 import {storeSave,loadSave,clearSave} from './save.js';
 import {changedSlots,dropPresentation} from './interaction-view.js';
+import {editionArticles,articleKey,unreadEditions,initialEdition,issueNeighbor,commissionMatches} from './support-view.js';
 
 
 const $=id=>document.getElementById(id);
 let state=newGame(), selected=null, hover=null, pointer=null, targetRef=null, confirmation=null, toolsOpen=false, chatKey=null, reading=false, lastRead=null, guideHidden=false;
-let newsSeenDay=0, detailPinned=null, feedbackTimer=0, chatReply='', chatTopic='';
+let newsIssue=1, detailPinned=null, feedbackTimer=0, chatReply='', chatTopic='';
+const seenNews=new Set();
 let hoverTimer=0, hoverAnchor=null, purchasePointer=null, offerPinned=false;
 let companionCursor=0,companionKey='';
 let startupMessage='';
@@ -169,8 +171,13 @@ function renderShop(){
   if(v&&commissionPanel.parentElement!==document.querySelector('.visitor-grid'))document.querySelector('.visitor-grid').append(commissionPanel);
   else if(!v&&commissionPanel.parentElement!==$('trade'))$('trade').append(commissionPanel);
   $('commission-panel').hidden=toolsOpen||!collector;
+  $('commission-item-art').innerHTML=itemVisual(items[commission.itemId])+'<b class="offer-level">'+commission.level+'</b>';
+  $('commission-name').textContent=items[commission.itemId].name;
+  $('commission-price').innerHTML='<span class="coin-icon" aria-hidden="true"></span>'+commission.price;
   $('commission-description').textContent=commission.description;
-  $('commission-state').textContent=status==='completed'?'已完成':status==='accepted'?'已接受':'待接受';
+  const matches=commissionMatches(state);
+  $('commission-state').textContent=status==='completed'?'已交付':status==='accepted'?(matches.length?'已找到，可交付':'尚未找到'):'';
+  $('commission-state').hidden=status==='available';
   $('accept-commission').hidden=!collector||status!=='available';
   $('deliver-commission').hidden=!collector||status!=='accepted';
 }
@@ -206,35 +213,54 @@ function renderContext(){
 }
 function renderWorld(){
   $('port-values').textContent='治安 '+state.port.security+'｜經濟 '+state.port.economy+'｜現代化 '+state.port.modernization;
-  $('port-news-values').textContent=$('port-values').textContent;
-  const pending=pendingNewsCount(state);
-  $('port-update').textContent='第 '+state.day+' 日｜'+journal(state).filter(n=>n.published===state.day).length+' 則新報導'+(pending?'｜'+pending+' 則待隔日刊登':'');
-  $('scene-news').querySelector('.paper-dot').hidden=newsSeenDay===state.day||!journal(state).some(n=>n.published===state.day);
-  $('newspaper').textContent=pending?'📰 晚星日報（有待刊消息）':'📰 晚星日報';
+
+  $('port-update').textContent='第 '+state.day+' 日｜'+editionArticles(state,state.day).length+' 則新報導';
+  updateNewsBadge();
   $('collection').hidden=state.scene!=='shop';
   $('recipes').innerHTML=recipes.map(r=>{
     const known=r.type!=='cross'||state.knownRecipes.includes(r.output);
     return known?`<div class="recipe"><span>${r.inputs.map(id=>items[id].name).join(' ＋ ')}</span><b>→</b><span class="result ${r.type==='cross'?'cross':''}">${items[r.output].name}${r.type==='cross'?'（跨系列）':''}</span></div>`:'<div class="recipe"><span>未發現的跨系列配方</span><b>→</b><span>？</span></div>';
   }).join('');
 }
+function updateNewsBadge(){
+  const unread=unreadEditions(state,seenNews).length>0;
+  $('scene-news').querySelector('.paper-dot').hidden=!unread;
+  $('scene-news').setAttribute('aria-label',unread?'晚星日報，有未讀報紙':'晚星日報');
+}
+function newsGraphic(n){
+  if(n.id==='coin-circulation')return '<span class="news-illustration" aria-hidden="true">'+itemVisual(items.F1)+'</span>';
+  const art={circulation:['items','clean-plate'],wind:['props','boat'],exhibit:['items','boat-model'],trade:['props','crate'],'craft-fair':['props','workbench'],'private-sale':['props','shelf'],'warehouse-tidy':['props','crate'],crime:['props','lantern']}[n.id];
+  // Reuse the already loaded art atlas as an editorial illustration, not as a claim about the item.
+  return art?'<span class="news-illustration" aria-hidden="true">'+artImg(...art)+'</span>':'';
+}
 function renderNews(){
-  const issue=Number($('news-issue').value);
-  const list=journal(state).filter(n=>n.published===issue);
-  const pending=pendingNewsCount(state);
-  $('news-pending').hidden=issue!==state.day||!pending;
-  $('news-pending').textContent='本日有 '+pending+' 則交易後續消息等待刊登。結束營業後再次營業，即可閱讀第 '+(state.day+1)+' 日的新報導。';
-  $('news-articles').innerHTML=list.map(n=>`<article class="news-article"><small>${esc(n.category)} · ${n.category==='交易後續'?'後續消息':n.end==null?'持續':'至第 '+n.end+' 日'} · ${n.category==='交易後續'?'已刊登':n.end!=null&&n.end<state.day?'已結束':'有效'}</small><h3>${esc(n.title)}</h3><p>${esc(n.body)}</p><p class="news-effect">${esc(n.effect)}</p></article>`).join('')||'<p>本日沒有新報導；可回查以往期數。</p>';
+  const list=editionArticles(state,newsIssue);
+  for(const n of list)seenNews.add(articleKey(n));
+  updateNewsBadge();
+  $('news-issue').textContent='第 '+newsIssue+' 期';
+  $('news-prev').disabled=issueNeighbor(state,newsIssue,-1)==null;
+  $('news-next').disabled=issueNeighbor(state,newsIssue,1)==null;
+  $('news-articles').innerHTML=list.map(n=>{
+    const expired=n.end!=null&&n.end<state.day;
+    const period=n.end==null?'':(expired?'已結束':'至第 '+n.end+' 日');
+    return '<article class="news-article"><div class="news-kicker"><span>'+esc(n.category)+'</span>'+(period?'<span class="news-period '+(expired?'expired':'')+'">'+esc(period)+'</span>':'')+'</div><h3>'+esc(n.title)+'</h3><div class="news-story">'+newsGraphic(n)+'<p>'+esc(n.body)+'</p></div><p class="news-effect"><span class="effect-mark" aria-hidden="true">✦</span>'+esc(n.effect.replace('（試作）',''))+'</p></article>';
+  }).join('')||'<p class="empty-issue">尚無報導。</p>';
+  $('port-news-values').innerHTML=[['security','治安'],['economy','經濟'],['modernization','現代化']].map(([k,label])=>'<div class="port-meter"><span>'+label+'</span><meter min="0" max="100" value="'+state.port[k]+'" aria-label="'+label+'"></meter><strong>'+state.port[k]+'</strong></div>').join('');
 }
 $('newspaper').addEventListener('click',()=>{
-  newsSeenDay=state.day;$('scene-news').querySelector('.paper-dot').hidden=true;
-  $('news-issue').innerHTML=Array.from({length:state.day},(_,i)=>'<option value="'+(i+1)+'">第 '+(i+1)+' 日'+(i+1===state.day?'（本日）':'')+'</option>').reverse().join('');
-  renderNews();$('news-dialog').showModal();
+  if(reading||state.scene!=='shop')return;
+  closeDetail();newsIssue=initialEdition(state,seenNews);renderNews();$('news-dialog').showModal();
 });
-$('news-issue').addEventListener('change',renderNews);
+for(const [id,dir] of [['news-prev',-1],['news-next',1]])$(id).addEventListener('click',()=>{
+  const next=issueNeighbor(state,newsIssue,dir);if(next==null)return;newsIssue=next;renderNews();$('news-dialog').scrollTop=0;
+});
 $('collection').addEventListener('click',()=>{
-  const room=state.roomCollection.map(c=>'<article class="display-object"><span>'+items[c.itemId].icon+'</span><strong>'+esc(c.name)+'</strong></article>').join('');
-  const ship=state.shipCollection.map(c=>'<details class="display-object"><summary>'+esc(c.icon)+' '+esc(c.name)+'</summary><p>'+esc(c.note)+'</p></details>').join('');
-  $('collection-content').innerHTML='<section><h3>罐罐的空間</h3><div class="jar-display">'+(state.outfit?'🧢':'')+'🏺</div><p>好感度：'+state.affection+' · 裝扮：'+esc(state.outfit??'原本的樣子')+'</p><div class="display-grid">'+(room||'<p>目前沒有收藏。</p>')+'</div></section><section><h3>船艙旅程紀念</h3><div class="display-grid">'+(ship||'<p>目前沒有紀念物。</p>')+'</div></section><p class="small muted">展示品不占庫存格，也不可販售或合成。</p>';
+  if(reading||state.scene!=='shop')return;
+  closeDetail();
+  const room=state.roomCollection.map(c=>'<article class="collection-keepsake"><span class="keepsake-art" aria-hidden="true">'+itemVisual(items[c.itemId])+'</span><strong>'+esc(c.name)+'</strong></article>').join('');
+  const ship=state.shipCollection.map(c=>'<details class="collection-keepsake"><summary><span class="keepsake-art" aria-hidden="true">'+(c.icon==='✉️'?itemVisual(items.D1):esc(c.icon))+'</span><strong>'+esc(c.name)+'</strong></summary><p>'+esc(c.note.replace('這是紀念物，不是販售庫存。',''))+'</p></details>').join('');
+  const jar='<img src="'+new URL('./art/anubis-jar-v1.webp',import.meta.url).href+'" alt="罐罐">';
+  $('collection-content').innerHTML='<div class="collection-room"><section class="collection-nook"><h3>罐罐的空間</h3><div class="companion-display">'+jar+(state.outfit?'<span class="outfit-mark" aria-label="'+esc(state.outfit)+'">🧢</span>':'')+'</div><div class="collection-shelf">'+(room||'<p class="shelf-empty">尚無收藏</p>')+'</div>'+(state.outfit?'<p class="outfit-caption">'+esc(state.outfit)+'</p>':'')+'</section><section class="collection-nook"><h3>旅程紀念</h3><div class="collection-shelf voyage-shelf">'+(ship||'<p class="shelf-empty">尚無旅程紀念物</p>')+'</div></section></div>';
   $('collection-dialog').showModal();
 });
 $('hint').addEventListener('click',()=>{
@@ -387,9 +413,16 @@ boardRoot.addEventListener('contextmenu',e=>{
   if(!reading&&!pointer&&!purchasePointer)applyResult(quickTransfer(state,ref));
 });
 $('commission-open').addEventListener('click',()=>{
-  const count=[state.boards.bag,state.boards.cabin].flatMap(b=>b.slots).filter(i=>i?.itemId===commission.itemId&&commission.sources.includes(i.source)&&!i.locked&&!isRisky(i)).length;
-  $('commission-log-item').innerHTML=itemVisual(items[commission.itemId]);
-  $('commission-log-status').textContent=count?'已找到指定船模，回船後交給船模收藏家。':'尚未找到指定船模。';
+  if(reading||state.commissionStatus!=='accepted')return;
+  closeDetail();
+  const matches=commissionMatches(state);
+  $('commission-log-item').innerHTML=itemVisual(items[commission.itemId])+'<b class="offer-level">'+commission.level+'</b>';
+  $('commission-log-name').textContent=items[commission.itemId].name;
+  $('commission-log-sources').textContent=commission.description;
+  $('commission-log-reward').innerHTML='<span class="coin-icon" aria-hidden="true"></span> '+commission.price;
+  $('commission-log-status').textContent=matches.length?'待交付':'尚未找到';
+  $('commission-log-held').textContent=matches.length?'持有 ✓':'持有 0/1';
+  $('commission-log-customer').textContent='船模收藏家 · 無期限';
   $('commission-dialog').showModal();
 });
 boardRoot.addEventListener('pointerover',e=>{
@@ -657,7 +690,7 @@ $('save-game').addEventListener('click',()=>{
 });
 function restoreGame(newState,ui={}){
   if(reading)setReading(false);
-  state=newState;guideHidden=!!ui.guideHidden;toolsOpen=!!ui.toolsOpen&&state.scene==='shop';
+  state=newState;seenNews.clear();guideHidden=!!ui.guideHidden;toolsOpen=!!ui.toolsOpen&&state.scene==='shop';
   selected=null;closeDetail();pointer=null;purchasePointer=null;targetRef=null;chatKey=null;lastRead=null;
   $('ghost')?.remove();$('drop-preview').hidden=true;
   renderBoards();

@@ -1,0 +1,133 @@
+/* UI-5 — supporting scenes use physical paper, display shelves and compact local controls. */
+.support-dialog{border-radius:12px;box-shadow:0 15px 44px #263a3850;max-height:calc(100dvh - 32px);overscroll-behavior:contain}
+.support-dialog .icon-close{display:grid;place-items:center;width:34px;height:34px;padding:0;font-size:23px;line-height:1;border-radius:9px;background:#fbf6e7;color:#52685c;border:1px solid #acb4a0;box-shadow:none}
+.support-dialog .icon-close:hover{background:#e7eee0}
+.support-dialog .dialog-title{margin-bottom:14px;padding-bottom:10px}
+.support-dialog .dialog-title h2{font-family:inherit;font-size:22px;letter-spacing:.03em;color:#42625c}
+.support-dialog .dialog-title form{flex:none}
+
+/* Paper is a readable broadsheet, never a feed of future events. */
+#news-dialog{width:min(900px,calc(100vw - 32px));background:#f7efd9;border:1px solid #baaa8b;color:#473e30;border-radius:3px}
+#news-dialog .paper{padding:20px 30px 22px;background:linear-gradient(90deg,#e3d2ad30,transparent 4%,transparent 96%,#dfcdaa30),#f9f2de}
+.paper-masthead{position:relative;text-align:center;border-bottom:4px double #847354;padding:12px 0 8px;margin-bottom:16px}
+.paper-masthead form{position:absolute;right:0;top:0}
+.paper-edition{display:block;text-align:left;font-size:13px;color:#796950;letter-spacing:.12em}
+.paper-masthead h2{font:700 clamp(30px,4.3vw,53px)/1.1 Georgia,'Times New Roman',serif;color:#383f34;letter-spacing:-.035em;margin:4px 40px 3px}
+.paper-masthead h3{font-size:17px;letter-spacing:.28em;color:#4f4e3c;margin:0 0 12px}
+.paper-issue{display:flex;align-items:center;justify-content:center;gap:22px;border-top:1px solid #b7a685;padding-top:8px;color:#66573e;font-size:15px}
+.paper-issue .page-turn{display:grid;place-items:center;width:34px;height:30px;min-height:30px;padding:0;border:1px solid #b9aa8f;border-radius:6px;background:#f9f2e0;color:#69634d;box-shadow:none}
+.page-turn span{height:9px;width:9px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg)}
+.page-turn.next span{transform:rotate(225deg)}
+.paper-issue .page-turn:disabled{opacity:.35}
+.paper-issue .page-turn:hover:not(:disabled){background:#eae0c5}
+#news-articles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px}
+#news-articles .news-article{padding:12px 0 14px;border-bottom:1px solid #cabda0;min-width:0}
+#news-articles .news-article:first-child{grid-column:1/-1;padding-top:0}
+#news-articles .news-article:first-child h3{font-size:clamp(22px,2.4vw,31px);letter-spacing:.025em}
+#news-articles .news-article h3{font-family:Georgia,'Noto Serif TC',serif;font-weight:800;color:#3d4036;line-height:1.35;margin:5px 0 8px;font-size:20px}
+.news-kicker{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#826545;font-size:13px;font-weight:750}
+.news-kicker .news-period{color:#766448;font-weight:500;font-size:12px;border-left:2px solid #9ead8f;padding-left:7px}
+.news-kicker .news-period.expired{border-color:#b7afa0;color:#867d6c}
+.news-story{display:flex;gap:14px;align-items:center}
+#news-articles .news-story p{font-size:15px;line-height:1.6;margin:0;color:#4e483c;flex:1}
+.news-illustration{width:70px;height:70px;background:#e8ddc1;border:1px solid #c7b998;border-radius:3px;display:grid;place-items:center;flex:none}
+.news-illustration .game-art{width:100%;height:100%;filter:sepia(.28) saturate(.65)}
+#news-articles .news-article:first-child .news-illustration{width:100px;height:100px}
+#news-articles .news-effect{display:flex;align-items:baseline;gap:7px;background:#e6e9db;border-left:3px solid #889d82;color:#425748;font-size:13px;line-height:1.55;border-radius:0 4px 4px 0;margin:9px 0 0;padding:7px 10px}
+.effect-mark{color:#6e8b6d;flex:none}
+.empty-issue{grid-column:1/-1;text-align:center;padding:40px 0;color:#8f826a}
+.port-summary{margin-top:17px;padding:12px 0 0;border-top:3px double #b7a685}
+.port-summary h3{font-size:13px;font-weight:700;color:#736651;margin:0 0 9px;letter-spacing:.07em}
+#port-news-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.port-meter{display:flex;align-items:center;gap:8px;font-size:13px;color:#5c5547;white-space:nowrap}
+.port-meter meter{width:100%;height:12px;min-width:30px;accent-color:#79978e}
+.port-meter meter::-webkit-meter-bar{background:#e3dbc5;border:0;border-radius:5px;box-shadow:none}
+.port-meter meter::-webkit-meter-optimum-value{background:#829b90;border-radius:5px}
+.port-meter strong{font-variant-numeric:tabular-nums;color:#4d665a;font-size:14px}
+
+/* Existing commission stays a note on the bag and comes from one actual visitor. */
+#commission-dialog{width:min(435px,calc(100vw - 32px));background:#fff2d7;border:1px solid #bfa67f;border-radius:7px}
+.commission-letter{padding:20px 24px 18px;border-top:7px solid #d7be8b}
+.commission-letter .dialog-title{border-bottom:1px solid #c7b38d}
+.commission-letter .commission-log{align-items:center;gap:15px}
+#commission-log-item,.commission-item{position:relative;background:#f4e3bc;border:1px solid #c9b48c;border-radius:8px;flex:none;display:grid;place-items:center}
+#commission-log-item{width:96px;height:96px}
+#commission-log-item .game-art{width:88px;height:88px}
+#commission-log-item .offer-level{position:absolute;right:4px;bottom:4px;background:#506e67;color:white;border-radius:4px;padding:1px 5px;font-size:13px}
+#commission-log-name{font-size:19px;color:#504a36}
+#commission-log-sources{font-size:15px;color:#706148}
+#commission-log-reward{display:flex;align-items:center;gap:5px;font-weight:750;color:#77591e}
+.letter-status{display:flex;justify-content:space-between;align-items:center;margin:18px 0 0;padding:10px 0;border-top:1px dashed #c5b18a;color:#526d59;font-weight:700;font-size:14px}
+#commission-log-held{color:#637867;font-size:14px}
+.letter-signature{text-align:right;font-size:13px;color:#7f6f53!important;margin:8px 0 0}
+.shop-scene #trade .commission-card .commission-item{width:clamp(48px,5vw,66px);height:clamp(48px,5vw,66px);padding:3px}
+.commission-item .game-art{width:100%;height:100%}
+.shop-scene #trade .commission-card h3{font-size:16px;margin:0;color:#496358}
+.shop-scene #trade .commission-card p{margin:2px 0}
+.shop-scene #trade .commission-card #commission-state{color:#69856b;font-size:13px;font-weight:650}
+.reading.shop-scene #trade .commission-card h3,.reading.shop-scene #trade .commission-card p,.reading.shop-scene #trade .commission-price{color:var(--vision-ink)}
+
+/* Compact chat stays in the existing speech bubble; no modal or dropdown. */
+.shop-scene #trade #chat-toggle{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;font-size:13px}
+.shop-scene #trade #chat-toggle::before{content:'';display:block;width:12px;height:9px;border:1.5px solid currentColor;border-radius:4px}
+.shop-scene #trade #chat-controls{padding-top:5px;gap:3px}
+#chat-topics button{font-size:13px;font-weight:600;background:#f5edda;border-color:#c3b797;color:#4a695b}
+#chat-topics button[aria-pressed=true]{background:#d8e6d7;border-color:#7a9c86;color:#38594d}
+.shop-scene #trade .visitor-content .visitor-top #chat-reply{border-top:0;background:#e8ecdd;border-left:2px solid #859e86;padding:6px 9px;border-radius:2px 6px 6px 2px;color:#436252;font-size:14px;line-height:1.35}
+.reading.shop-scene #trade .visitor-content .visitor-top #chat-reply{background:#414861;color:var(--vision-ink)}
+.shop-scene #trade .visitor-content{min-height:0}
+.shop-scene #trade .visitor-content .visitor-top{flex:none}
+.shop-scene #trade .visitor-content .visitor-grid{min-height:0}
+
+/* Tool shop stays on the counter, with its already accepted direct price/drag workflow. */
+.shop-scene #trade #tools-panel .tool-shop-heading{margin-bottom:10px}
+.shop-scene #trade #tools-panel .tool-shop-heading h3{display:flex;align-items:center;gap:9px;font-size:21px}
+.shop-scene #trade #tools-panel .tool-shop-heading h3::before{content:'';width:24px;height:24px;background:url('./art/explore/props/workbench.webp') center/contain no-repeat}
+.shop-scene #trade #tool-offers{background:#e4d3b1;border:1px solid #ad9974;padding:9px;gap:8px;box-shadow:inset 0 1px 3px #917c4a26}
+.shop-scene #trade #tool-offers .offer{border-color:#c4b38f;background:#fbf4e3;box-shadow:none}
+.reading.shop-scene #trade #tool-offers{background:#353c57;border-color:var(--vision-edge)}
+.reading.shop-scene #trade #tool-offers .offer{background:#484e69;border-color:#a9a9bf}
+
+/* Collection is display only. No gift controls or extra inventory grid. */
+#collection-dialog{width:min(740px,calc(100vw - 32px));background:#faf1dc}
+#collection-dialog .museum{padding:20px 24px 24px}
+.collection-room{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px}
+.collection-nook{min-width:0;position:relative;background:linear-gradient(#e1ece0,#d6e4db 65%,#c5d3c5);border:1px solid #a7b9a9;border-radius:12px;padding:12px}
+.collection-nook:nth-child(2){background:linear-gradient(#f6e8ca,#e8d6b6);border-color:#cbb68e}
+.collection-nook h3{color:#4a675a;font-size:16px;margin:0 0 6px}
+.companion-display{position:relative;display:grid;place-items:center;margin:6px auto 0;height:171px}
+.companion-display img{max-width:140px;max-height:160px;object-fit:contain;filter:drop-shadow(0 5px 4px #6b6e4b45)}
+.outfit-mark{position:absolute;left:50%;top:0;font-size:27px;transform:translateX(-50%)}
+.collection-shelf{min-height:82px;display:flex;flex-wrap:wrap;align-items:end;justify-content:center;gap:12px;padding:10px 10px 12px;background:#f6edda8c;border-radius:6px 6px 1px 1px;border-bottom:10px solid #bd9c73;box-shadow:0 3px 0 #95774f45}
+.voyage-shelf{min-height:240px;align-content:end}
+.shelf-empty{margin:auto;color:#7d8271!important;font-size:14px;align-self:center}
+.collection-keepsake{display:flex;flex-direction:column;align-items:center;text-align:center;max-width:150px;gap:3px;background:transparent;padding:0;color:#505d4e;font-size:13px}
+.collection-keepsake summary{display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;list-style:none}
+.collection-keepsake summary::-webkit-details-marker{display:none}
+.collection-keepsake summary:hover strong{text-decoration:underline;text-underline-offset:3px}
+.collection-keepsake .keepsake-art{width:76px;height:76px;display:grid;place-items:center;line-height:1;font-size:44px}
+.keepsake-art .game-art{width:100%;height:100%}
+.collection-keepsake p{font-size:13px;line-height:1.45;margin:6px 0 0}
+.outfit-caption{font-size:13px;text-align:center;margin:8px 0 0}
+
+@media(max-height:760px){
+ #news-dialog .paper{padding:13px 25px 18px}
+ .paper-masthead{padding:6px 0;margin-bottom:10px}
+ .paper-masthead h2{font-size:37px}
+ .news-illustration{width:58px;height:58px}
+ #news-articles .news-article:first-child .news-illustration{width:72px;height:72px}
+ #news-articles .news-article{padding:8px 0 9px}
+ #news-articles .news-article h3{font-size:18px}
+ #news-articles .news-story p{font-size:14px}
+ #news-articles .news-effect{font-size:13px;padding:5px 8px}
+ .shop-scene #trade .visitor-content .visitor-top #chat-reply{padding:4px 7px;font-size:13px;line-height:1.3}
+ #chat-topics button{font-size:12px;min-height:23px}
+ .shop-scene #trade #tools-panel .tool-shop-heading{margin-bottom:6px}
+}
+@media(max-width:640px){
+ #news-dialog .paper{padding:12px 14px}
+ #news-articles{grid-template-columns:1fr}
+ #port-news-values{grid-template-columns:1fr;gap:7px}
+ .collection-room{grid-template-columns:1fr}
+ .voyage-shelf{min-height:112px}
+}
