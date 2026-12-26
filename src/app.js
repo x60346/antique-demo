@@ -421,13 +421,13 @@ function renderDropPreview(from,to){
   const graphic=id=>'<span class="preview-icon" aria-hidden="true">'+itemVisual(items[id])+'</span>';
   const icon=(value,cls='')=>'<span aria-hidden="true" class="preview-symbol '+cls+'">'+value+'</span>';
   const target=slotEl(to);
-  if(!target){preview.hidden=true;return;}
+  if(!target||view.kind==='move'){preview.hidden=true;return;}
   if(view.kind==='merge'){
-    preview.innerHTML=graphic(view.actor)+icon('+')+graphic(view.target)+icon('→')+graphic(view.output)+'<strong>'+esc(items[view.output].name)+'</strong>';
+    preview.innerHTML=graphic(view.actor)+icon('+')+graphic(view.target)+icon('→')+graphic(view.output);
   }else if(view.kind==='interact'){
     preview.innerHTML=graphic(view.actor)+icon('→')+'<span class="preview-icon" aria-hidden="true">'+sceneVisual(sceneCell(state,to))+'</span><strong>使用'+esc(items[view.actor].name)+'</strong>';
-  }else if(view.kind==='move'||view.kind==='swap'){
-    preview.innerHTML=icon(view.kind==='move'?'↳':'⇄')+'<strong>'+view.label+'</strong>';
+  }else if(view.kind==='swap'){
+    preview.innerHTML=icon('⇄');
   }else if(view.required){
     preview.innerHTML=icon('×','refused')+graphic(view.required)+'<strong>需要'+esc(items[view.required].name)+'</strong>';
   }else{

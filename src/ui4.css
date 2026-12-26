@@ -1,15 +1,21 @@
 /* UI-4 — memory vision and interaction feedback. No geometry or game rules change. */
 body.reading{
-  --vision-ink:#f0f1fc;--vision-panel:#343a59;--vision-edge:#858ba9;--vision-accent:#a8d8db;
-  --ink:var(--vision-ink);--muted:#c4cadf;--sand:#e6e5fb;
-  color:var(--ink);background-color:#282e49;
+  --vision-ink:#fff6d9;--vision-panel:#502448;--vision-edge:#c68db0;--vision-accent:#e2fa86;
+  --ink:var(--vision-ink);--muted:#e5cfe5;--sand:#f8f3bd;
+  color:var(--ink);background-color:#301d43;
 }
-body.shop-scene.reading{background-image:linear-gradient(140deg,#2c355fbb,#3931518a),url('./art/marseille-cabin-v1.webp')}
-body.exploring.reading[data-map]{background:radial-gradient(ellipse at 25% 0%,#536486,#292e49 78%)}
-body.reading::after{content:'';position:fixed;inset:0;z-index:80;pointer-events:none;box-shadow:inset 0 0 115px 14px #1b243a75}
-body.vision-shift::before{content:'';position:fixed;inset:0;z-index:81;pointer-events:none;background:#8d9dcf;animation:vision-wash .32s ease-out both}
+/* Alternate hues cover the artwork, not the UI text. */
+.vision-backdrop{display:none}
+body.shop-scene.reading{background:#512447;isolation:isolate}
+body.shop-scene.reading .vision-backdrop{display:block;position:fixed;inset:0;z-index:-1;pointer-events:none;background:url('./art/marseille-cabin-v1.webp') center top/cover no-repeat;filter:hue-rotate(-105deg) saturate(2.45) contrast(1.18) brightness(.96)}
+body.exploring.reading[data-map]{background:radial-gradient(ellipse at 20% 0%,#a18945,#663b75 62%,#43264a)}
+body.reading::after{content:'';position:fixed;inset:0;z-index:80;pointer-events:none;box-shadow:inset 0 0 115px 14px #45164859}
+body.vision-shift::before{content:'';position:fixed;inset:0;z-index:81;pointer-events:none;background:#e0acdb;animation:vision-wash .32s ease-out both}
 @keyframes vision-wash{from{opacity:.17}to{opacity:0}}
-.reading.shop-scene #visitor-portrait img,.reading.shop-scene .counter-front,.reading.shop-scene .scene-props{filter:hue-rotate(35deg) saturate(.52) brightness(.77)}
+.reading.shop-scene #visitor-portrait img,.reading.shop-scene .counter-front{filter:hue-rotate(-105deg) saturate(2) contrast(1.13)}
+.reading.shop-scene .scene-props{filter:none}
+.reading.shop-scene .scene-props img,.reading.shop-scene .scene-props .map-drawing{filter:hue-rotate(-105deg) saturate(1.8)}
+.reading.shop-scene .scene-props #scene-map strong{color:#fff3d4}
 .reading .top .brand,.reading.exploring .top .brand,.reading .cash-block,.reading .hud-icon,
 .reading.shop-scene #trade .visitor-panel .visitor-content .visitor-top,
 .reading.shop-scene #trade .visitor-panel:has(.offer-section:not([hidden])) .visitor-content .visitor-top,
@@ -20,42 +26,42 @@ body.vision-shift::before{content:'';position:fixed;inset:0;z-index:81;pointer-e
 .reading .top .brand h1,.reading .cash-block strong,.reading #trade .visitor-name h3,.reading #trade #buyer-dialogue,
 .reading #trade #chat-reply,.reading #trade .tool-shop-heading h3{color:var(--vision-ink)}
 .reading #trade button:disabled:not(.offer-buy),.reading #explore-controls button:disabled{
-  background:#414764;color:#ccd2e4;border-color:#7d829c;opacity:.88;filter:none
+  background:#633259;color:#f8e6e8;border-color:#b887b3;opacity:.88;filter:none
 }
 .reading .game-layout .board[data-board="cabin"],.reading .game-layout .board[data-board="bag"],
-.reading.shop-scene .game-layout .board[data-board="bag"]{background:#343954e8;border-color:#808aa7}
+.reading.shop-scene .game-layout .board[data-board="bag"]{background:#512d60ed;border-color:#c08fbf}
 .reading .game-layout .board[data-board="cabin"] .grid .slot.empty,.reading .game-layout .board[data-board="bag"] .grid .slot.empty{
-  background:#2d334d;border-color:#69738f
+  background:#412344;border-color:#8b638e
 }
-.reading .game-layout .board .grid .slot.occupied{background:#4c5473!important;border-color:#868eae!important}
-.reading .game-layout .board .grid .slot.memory-seen{border-color:#889eb3!important}
+.reading .game-layout .board .grid .slot.occupied{background:#785070!important;border-color:#b18da9!important}
+.reading .game-layout .board .grid .slot.memory-seen{border-color:#b9b97b!important}
 .reading .game-layout .board .grid .slot:where(.occupied,.scenery):hover,
 .reading .game-layout .board .grid .slot:where(.occupied,.scenery):focus-visible{
-  background:#5b657f!important;outline:2px solid var(--vision-accent)!important;outline-offset:-2px
+  background:#92618a!important;outline:2px solid var(--vision-accent)!important;outline-offset:-2px
 }
 .reading .game-layout .board .grid .slot .level,.reading #trade .offer .offer-level{
-  background:#27354b!important;color:#f9fafc!important;border-color:#a0aec7!important
+  background:#412044!important;color:#f9fafc!important;border-color:#e3d6ad!important
 }
-.reading .slot.memory-seen::after{color:#b4e1e2;text-shadow:0 1px 2px #242c44}
+.reading .slot.memory-seen::after{color:#dff98b;text-shadow:0 1px 2px #331c40}
 .slot.memory-seen::after{color:#665484;text-shadow:0 0 2px #fff7eb}
-.reading.shop-scene #trade .offer{background:#46506c;border-color:#8995ae;color:var(--vision-ink)}
-.reading.shop-scene #trade .offer:is(:hover,:focus,:focus-visible){background:#59637f!important;border-color:var(--vision-accent)!important}
-.reading #trade .offer .offer-meta{background:#303a53!important;color:#f2f3fb!important;border-color:#8793ad}
+.reading.shop-scene #trade .offer{background:#6e436c;border-color:#bc94b5;color:var(--vision-ink)}
+.reading.shop-scene #trade .offer:is(:hover,:focus,:focus-visible){background:#91658c!important;border-color:var(--vision-accent)!important}
+.reading #trade .offer .offer-meta{background:#502746!important;color:#f2f3fb!important;border-color:#c494b6}
 .reading #trade .offer .offer-name{color:#f2f3fb!important}
-.reading #read-toggle.board-tool[aria-pressed=true]{background:#384963;color:#e4ffff;border-color:#a8d8db;box-shadow:0 0 0 2px #a8d8db66}
-.reading.exploring .game-layout .board[data-board="explore"][data-map]{background:#343954;border-color:#8592ad}
-.reading.exploring .game-layout .board[data-board="explore"] .board-head h3{background:#343a59;color:#eff0fa;border-color:#858ba9}
-.reading.exploring .game-layout .board[data-board="explore"] .grid{filter:none;background-color:#343954;isolation:isolate}
-.reading.exploring .game-layout .board[data-board="explore"] .grid::before{content:'';position:absolute;inset:0;background:#353e6890;pointer-events:none;z-index:-1}
-.reading.exploring .game-layout .board[data-board="explore"] .slot.empty{background:#333c6570;border-color:#8c96b27a}
-.reading.exploring .game-layout .board[data-board="explore"] .slot.scenery{background:#505a7bc7;border-color:#8795ae;filter:none}
-.reading.exploring .game-layout .board[data-board="explore"] .slot.terrain{filter:hue-rotate(30deg) saturate(.55) brightness(.8)}
-.reading.exploring .game-layout .board[data-board="explore"] .slot.terrain.dark{background:#292c46}
-.inspect-area #read-panel{width:min(320px,calc(100vw - 20px));background:#252d46;border:1px solid #a6c7d2;border-left:3px solid #a6d5dc;border-radius:9px;box-shadow:0 4px 15px #1a203b80;padding:10px 13px}
-.inspect-area #read-panel #read-text{font-size:15px;color:#f3f5ff;line-height:1.5}
-.inspect-area #read-panel.memory-failed{border-color:#9e9eb7;border-left-color:#9e9eb7;background:#303447}
-.inspect-area #read-panel.memory-failed #read-text{color:#d1d4df}
-.inspect-area #read-panel.memory-partial{border-left-color:#c3b5dc}
+.reading #read-toggle.board-tool[aria-pressed=true]{background:#6a395c;color:#f5ffbd;border-color:#e2fa86;box-shadow:0 0 0 2px #e2fa8666}
+.reading.exploring .game-layout .board[data-board="explore"][data-map]{background:#512847;border-color:#b28aae}
+.reading.exploring .game-layout .board[data-board="explore"] .board-head h3{background:#502448;color:#fff3d4;border-color:#c68db0}
+.reading.exploring .game-layout .board[data-board="explore"] .grid{filter:none;background-color:#512847;isolation:isolate}
+.reading.exploring .game-layout .board[data-board="explore"] .grid::before{content:'';position:absolute;inset:0;background-image:inherit;background-size:100% 100%;background-repeat:no-repeat;filter:hue-rotate(-105deg) saturate(2.2) contrast(1.1);pointer-events:none;z-index:-1}
+.reading.exploring .game-layout .board[data-board="explore"] .slot.empty{background:#4e24546a;border-color:#d2a3c17a}
+.reading.exploring .game-layout .board[data-board="explore"] .slot.scenery{background:#84496dc7;border-color:#be97ab;filter:none}
+.reading.exploring .game-layout .board[data-board="explore"] .slot.terrain{filter:hue-rotate(-105deg) saturate(1.85) contrast(1.1)}
+.reading.exploring .game-layout .board[data-board="explore"] .slot.terrain.dark{background:#311d3e}
+.inspect-area #read-panel{width:min(320px,calc(100vw - 20px));background:#41213d;border:1px solid #c7d970;border-left:3px solid #dbf681;border-radius:9px;box-shadow:0 4px 15px #35132f80;padding:10px 13px}
+.inspect-area #read-panel #read-text{font-size:15px;color:#fff7db;line-height:1.5}
+.inspect-area #read-panel.memory-failed{border-color:#b49eae;border-left-color:#b49eae;background:#422d45}
+.inspect-area #read-panel.memory-failed #read-text{color:#e5d8e2}
+.inspect-area #read-panel.memory-partial{border-left-color:#eca7d7}
 #item-popover .memory-record{border:0;border-left:3px solid #9b88b8;background:#eee9f6;padding:6px 9px}
 #item-popover .memory-record.memory-failed{border-left-color:#a4a0b1;background:#efedf1}
 #item-popover .memory-record p{margin:3px 0 0}
@@ -87,8 +93,18 @@ body.vision-shift::before{content:'';position:fixed;inset:0;z-index:81;pointer-e
 @media(prefers-reduced-motion:reduce){
   body.vision-shift::before,.slot.action-arrive,.slot.action-merge,.slot.action-interact,.slot.action-refused,.slot.action-arrive .icon,.slot.action-merge .icon,.slot.action-interact .icon{animation:none}
 }
-.reading.shop-scene #trade #sale-drop{background:#343a59;color:#dce1f0;border-color:#8290a9}
-.reading.shop-scene #trade #sale-preview,.reading.shop-scene #trade #sale-item-icon{color:#dce1f0}
-.reading.shop-scene #trade #sale-item-icon{background:#454e69;border-color:#8290a9}
-.reading.shop-scene #trade #next-visitor:disabled #next-visitor-label{background:#343a59;color:#e4e8f5}
-.reading.shop-scene #trade #scene-map strong,.reading.shop-scene #trade #shop-day span{color:#e0e7f5}
+.reading.shop-scene #trade #sale-drop{background:#502448;color:#f7e1e4;border-color:#bf93b3}
+.reading.shop-scene #trade #sale-preview,.reading.shop-scene #trade #sale-item-icon{color:#f7e1e4}
+.reading.shop-scene #trade #sale-item-icon{background:#674165;border-color:#bf93b3}
+.reading.shop-scene #trade #next-visitor:disabled #next-visitor-label{background:#502448;color:#fff1d9}
+.reading.shop-scene #trade #scene-map strong,.reading.shop-scene #trade #shop-day span{color:#fff3e1}
+
+/* Keep numeric badges and captions unfiltered; art uses a genuine 2P palette. */
+.reading .game-layout .board .grid .slot .icon .game-art,
+.reading .game-layout .board .grid .slot.scenery .scene-visual,
+.reading #trade .offer .offer-icon .game-art{filter:hue-rotate(-105deg) saturate(1.9) contrast(1.08)!important}
+.reading #trade .offer .offer-level{filter:none}
+#drop-preview.merge .preview-icon{width:34px;height:34px;font-size:26px}
+.reading.shop-scene #trade #shop-day:disabled{color:#f8e6e8!important}
+.reading.shop-scene #trade #shop-day:disabled span{color:#e2fa86!important}
+.reading .game-layout .board .grid .slot .icon:not(:has(.game-art)){filter:hue-rotate(-105deg) saturate(1.9)!important}
