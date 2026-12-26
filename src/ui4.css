@@ -1,20 +1,21 @@
 /* UI-4 — memory vision and interaction feedback. No geometry or game rules change. */
 body.reading{
-  --vision-ink:#fff6d9;--vision-panel:#502448;--vision-edge:#c68db0;--vision-accent:#e2fa86;
-  --ink:var(--vision-ink);--muted:#e5cfe5;--sand:#f8f3bd;
-  color:var(--ink);background-color:#301d43;
+  --vision-ink:#fff5db;--vision-panel:#292e4b;--vision-edge:#9f9dc4;--vision-accent:#f5ce79;
+  --ink:var(--vision-ink);--muted:#dcd8ed;--sand:#fff0c0;
+  color:var(--ink);background-color:#232b46;
 }
 /* Alternate hues cover the artwork, not the UI text. */
 .vision-backdrop{display:none}
-body.shop-scene.reading{background:#512447;isolation:isolate}
-body.shop-scene.reading .vision-backdrop{display:block;position:fixed;inset:0;z-index:-1;pointer-events:none;background:url('./art/marseille-cabin-v1.webp') center top/cover no-repeat;filter:hue-rotate(-105deg) saturate(2.45) contrast(1.18) brightness(.96)}
-body.exploring.reading[data-map]{background:radial-gradient(ellipse at 20% 0%,#a18945,#663b75 62%,#43264a)}
-body.reading::after{content:'';position:fixed;inset:0;z-index:80;pointer-events:none;box-shadow:inset 0 0 115px 14px #45164859}
-body.vision-shift::before{content:'';position:fixed;inset:0;z-index:81;pointer-events:none;background:#e0acdb;animation:vision-wash .32s ease-out both}
+body.shop-scene.reading{background:#37445c;isolation:isolate}
+body.shop-scene.reading .vision-backdrop{display:block;position:fixed;inset:0;z-index:-1;pointer-events:none;background:url('./art/marseille-cabin-v1.webp') center top/cover no-repeat;filter:hue-rotate(-155deg) saturate(1.5) contrast(1.13) brightness(.93)}
+body.exploring.reading[data-map]{background:radial-gradient(ellipse at 20% 0%,#c3a36a,#69678e 62%,#2e4963)}
+body.reading::after{content:'';position:fixed;inset:0;z-index:80;pointer-events:none;box-shadow:inset 0 0 115px 14px #24273c40}
+body.vision-shift::before{content:'';position:fixed;inset:0;z-index:81;pointer-events:none;background:#d8c3ec;animation:vision-wash .32s ease-out both}
 @keyframes vision-wash{from{opacity:.17}to{opacity:0}}
-.reading.shop-scene #visitor-portrait img,.reading.shop-scene .counter-front{filter:hue-rotate(-105deg) saturate(2) contrast(1.13)}
+.reading.shop-scene #visitor-portrait img{filter:hue-rotate(145deg) saturate(1.38) contrast(1.14)}
+.reading.shop-scene .counter-front{filter:hue-rotate(-155deg) saturate(1.4) contrast(1.15) brightness(.96)}
 .reading.shop-scene .scene-props{filter:none}
-.reading.shop-scene .scene-props img,.reading.shop-scene .scene-props .map-drawing{filter:hue-rotate(-105deg) saturate(1.8)}
+.reading.shop-scene .scene-props img,.reading.shop-scene .scene-props .map-drawing{filter:hue-rotate(145deg) saturate(1.3)}
 .reading.shop-scene .scene-props #scene-map strong{color:#fff3d4}
 .reading .top .brand,.reading.exploring .top .brand,.reading .cash-block,.reading .hud-icon,
 .reading.shop-scene #trade .visitor-panel .visitor-content .visitor-top,
@@ -26,42 +27,42 @@ body.vision-shift::before{content:'';position:fixed;inset:0;z-index:81;pointer-e
 .reading .top .brand h1,.reading .cash-block strong,.reading #trade .visitor-name h3,.reading #trade #buyer-dialogue,
 .reading #trade #chat-reply,.reading #trade .tool-shop-heading h3{color:var(--vision-ink)}
 .reading #trade button:disabled:not(.offer-buy),.reading #explore-controls button:disabled{
-  background:#633259;color:#f8e6e8;border-color:#b887b3;opacity:.88;filter:none
+  background:#454661;color:#e9e4f2;border-color:#a39dbd;opacity:.88;filter:none
 }
 .reading .game-layout .board[data-board="cabin"],.reading .game-layout .board[data-board="bag"],
-.reading.shop-scene .game-layout .board[data-board="bag"]{background:#512d60ed;border-color:#c08fbf}
+.reading.shop-scene .game-layout .board[data-board="bag"]{background:#343950f5;border-color:#b1a6c7}
 .reading .game-layout .board[data-board="cabin"] .grid .slot.empty,.reading .game-layout .board[data-board="bag"] .grid .slot.empty{
-  background:#412344;border-color:#8b638e
+  background:#2b314a;border-color:#777e9a
 }
-.reading .game-layout .board .grid .slot.occupied{background:#785070!important;border-color:#b18da9!important}
-.reading .game-layout .board .grid .slot.memory-seen{border-color:#b9b97b!important}
+.reading .game-layout .board .grid .slot.occupied{background:#565b78!important;border-color:#a5a6ba!important}
+.reading .game-layout .board .grid .slot.memory-seen{border-color:#c7b37f!important}
 .reading .game-layout .board .grid .slot:where(.occupied,.scenery):hover,
 .reading .game-layout .board .grid .slot:where(.occupied,.scenery):focus-visible{
-  background:#92618a!important;outline:2px solid var(--vision-accent)!important;outline-offset:-2px
+  background:#6a708f!important;outline:2px solid var(--vision-accent)!important;outline-offset:-2px
 }
 .reading .game-layout .board .grid .slot .level,.reading #trade .offer .offer-level{
-  background:#412044!important;color:#f9fafc!important;border-color:#e3d6ad!important
+  background:#29304b!important;color:#f9fafc!important;border-color:#f0d5a1!important
 }
-.reading .slot.memory-seen::after{color:#dff98b;text-shadow:0 1px 2px #331c40}
+.reading .slot.memory-seen::after{color:#ffdb8b;text-shadow:0 1px 2px #292a42}
 .slot.memory-seen::after{color:#665484;text-shadow:0 0 2px #fff7eb}
-.reading.shop-scene #trade .offer{background:#6e436c;border-color:#bc94b5;color:var(--vision-ink)}
-.reading.shop-scene #trade .offer:is(:hover,:focus,:focus-visible){background:#91658c!important;border-color:var(--vision-accent)!important}
-.reading #trade .offer .offer-meta{background:#502746!important;color:#f2f3fb!important;border-color:#c494b6}
+.reading.shop-scene #trade .offer{background:#484e69;border-color:#a9a9bf;color:var(--vision-ink)}
+.reading.shop-scene #trade .offer:is(:hover,:focus,:focus-visible){background:#5b6485!important;border-color:var(--vision-accent)!important}
+.reading #trade .offer .offer-meta{background:#333a54!important;color:#f2f3fb!important;border-color:#a1a7c0}
 .reading #trade .offer .offer-name{color:#f2f3fb!important}
-.reading #read-toggle.board-tool[aria-pressed=true]{background:#6a395c;color:#f5ffbd;border-color:#e2fa86;box-shadow:0 0 0 2px #e2fa8666}
-.reading.exploring .game-layout .board[data-board="explore"][data-map]{background:#512847;border-color:#b28aae}
-.reading.exploring .game-layout .board[data-board="explore"] .board-head h3{background:#502448;color:#fff3d4;border-color:#c68db0}
-.reading.exploring .game-layout .board[data-board="explore"] .grid{filter:none;background-color:#512847;isolation:isolate}
-.reading.exploring .game-layout .board[data-board="explore"] .grid::before{content:'';position:absolute;inset:0;background-image:inherit;background-size:100% 100%;background-repeat:no-repeat;filter:hue-rotate(-105deg) saturate(2.2) contrast(1.1);pointer-events:none;z-index:-1}
-.reading.exploring .game-layout .board[data-board="explore"] .slot.empty{background:#4e24546a;border-color:#d2a3c17a}
-.reading.exploring .game-layout .board[data-board="explore"] .slot.scenery{background:#84496dc7;border-color:#be97ab;filter:none}
-.reading.exploring .game-layout .board[data-board="explore"] .slot.terrain{filter:hue-rotate(-105deg) saturate(1.85) contrast(1.1)}
-.reading.exploring .game-layout .board[data-board="explore"] .slot.terrain.dark{background:#311d3e}
-.inspect-area #read-panel{width:min(320px,calc(100vw - 20px));background:#41213d;border:1px solid #c7d970;border-left:3px solid #dbf681;border-radius:9px;box-shadow:0 4px 15px #35132f80;padding:10px 13px}
+.reading #read-toggle.board-tool[aria-pressed=true]{background:#444b6b;color:#fff0b7;border-color:#f5ce79;box-shadow:0 0 0 2px #f5ce7966}
+.reading.exploring .game-layout .board[data-board="explore"][data-map]{background:#444965;border-color:#aaa4c4}
+.reading.exploring .game-layout .board[data-board="explore"] .board-head h3{background:#292e4b;color:#fff3d4;border-color:#9f9dc4}
+.reading.exploring .game-layout .board[data-board="explore"] .grid{filter:none;background-color:#444965;isolation:isolate}
+.reading.exploring .game-layout .board[data-board="explore"] .grid::before{content:'';position:absolute;inset:0;background-image:inherit;background-size:100% 100%;background-repeat:no-repeat;filter:hue-rotate(-155deg) saturate(1.5) contrast(1.1);pointer-events:none;z-index:-1}
+.reading.exploring .game-layout .board[data-board="explore"] .slot.empty{background:#333c5150;border-color:#e8d7bc85}
+.reading.exploring .game-layout .board[data-board="explore"] .slot.scenery{background:#55607ec7;border-color:#b5b4c7;filter:none}
+.reading.exploring .game-layout .board[data-board="explore"] .slot.terrain{filter:hue-rotate(-155deg) saturate(1.45) contrast(1.1)}
+.reading.exploring .game-layout .board[data-board="explore"] .slot.terrain.dark{background:#242b43}
+.inspect-area #read-panel{width:min(320px,calc(100vw - 20px));background:#2e344f;border:1px solid #d5b778;border-left:3px solid #ffdb8b;border-radius:9px;box-shadow:0 4px 15px #1c263c80;padding:10px 13px}
 .inspect-area #read-panel #read-text{font-size:15px;color:#fff7db;line-height:1.5}
-.inspect-area #read-panel.memory-failed{border-color:#b49eae;border-left-color:#b49eae;background:#422d45}
-.inspect-area #read-panel.memory-failed #read-text{color:#e5d8e2}
-.inspect-area #read-panel.memory-partial{border-left-color:#eca7d7}
+.inspect-area #read-panel.memory-failed{border-color:#aba1b5;border-left-color:#aba1b5;background:#373b50}
+.inspect-area #read-panel.memory-failed #read-text{color:#e0dbe9}
+.inspect-area #read-panel.memory-partial{border-left-color:#cfaddc}
 #item-popover .memory-record{border:0;border-left:3px solid #9b88b8;background:#eee9f6;padding:6px 9px}
 #item-popover .memory-record.memory-failed{border-left-color:#a4a0b1;background:#efedf1}
 #item-popover .memory-record p{margin:3px 0 0}
@@ -93,18 +94,25 @@ body.vision-shift::before{content:'';position:fixed;inset:0;z-index:81;pointer-e
 @media(prefers-reduced-motion:reduce){
   body.vision-shift::before,.slot.action-arrive,.slot.action-merge,.slot.action-interact,.slot.action-refused,.slot.action-arrive .icon,.slot.action-merge .icon,.slot.action-interact .icon{animation:none}
 }
-.reading.shop-scene #trade #sale-drop{background:#502448;color:#f7e1e4;border-color:#bf93b3}
-.reading.shop-scene #trade #sale-preview,.reading.shop-scene #trade #sale-item-icon{color:#f7e1e4}
-.reading.shop-scene #trade #sale-item-icon{background:#674165;border-color:#bf93b3}
-.reading.shop-scene #trade #next-visitor:disabled #next-visitor-label{background:#502448;color:#fff1d9}
+.reading.shop-scene #trade #sale-drop{background:#292e4b;color:#f1e9e1;border-color:#a1a8c1}
+.reading.shop-scene #trade #sale-preview,.reading.shop-scene #trade #sale-item-icon{color:#f1e9e1}
+.reading.shop-scene #trade #sale-item-icon{background:#454d68;border-color:#a1a8c1}
+.reading.shop-scene #trade #next-visitor:disabled #next-visitor-label{background:#292e4b;color:#fff1d9}
 .reading.shop-scene #trade #scene-map strong,.reading.shop-scene #trade #shop-day span{color:#fff3e1}
 
 /* Keep numeric badges and captions unfiltered; art uses a genuine 2P palette. */
 .reading .game-layout .board .grid .slot .icon .game-art,
 .reading .game-layout .board .grid .slot.scenery .scene-visual,
-.reading #trade .offer .offer-icon .game-art{filter:hue-rotate(-105deg) saturate(1.9) contrast(1.08)!important}
+.reading #trade .offer .offer-icon .game-art{filter:hue-rotate(145deg) saturate(1.4) contrast(1.08)!important}
 .reading #trade .offer .offer-level{filter:none}
 #drop-preview.merge .preview-icon{width:34px;height:34px;font-size:26px}
-.reading.shop-scene #trade #shop-day:disabled{color:#f8e6e8!important}
-.reading.shop-scene #trade #shop-day:disabled span{color:#e2fa86!important}
-.reading .game-layout .board .grid .slot .icon:not(:has(.game-art)){filter:hue-rotate(-105deg) saturate(1.9)!important}
+.reading.shop-scene #trade #shop-day:disabled{color:#e9e4f2!important}
+.reading.shop-scene #trade #shop-day:disabled span{color:#f5ce79!important}
+.reading .game-layout .board .grid .slot .icon:not(:has(.game-art)){filter:hue-rotate(145deg) saturate(1.4)!important}
+
+/* The two inventories remain visually distinct in the alternate palette.
+   Warm memory highlights are reserved for the current focus, not entire surfaces. */
+.reading .game-layout .board[data-board="bag"],.reading.shop-scene .game-layout .board[data-board="bag"]{background:#2b484ff5;border-color:#88a9af}
+.reading .game-layout .board[data-board="bag"] .grid .slot.empty{background:#243a43;border-color:#608087}
+.reading .game-layout .board[data-board="bag"] .grid .slot.occupied{background:#49636e!important;border-color:#92aeb4!important}
+.reading .game-layout .board[data-board="bag"] .grid .slot.occupied:hover{background:#5d7681!important}
