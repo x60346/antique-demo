@@ -311,3 +311,36 @@ body.shop-scene.reading .vision-backdrop{filter:hue-rotate(-155deg) saturate(1.5
 @media(prefers-reduced-motion:reduce){.postal-fx,.postal-envelope{animation:none}}
 .ship-items{grid-template-columns:repeat(auto-fill,minmax(130px,165px));justify-content:start}
 .postal-fx{animation-duration:1.8s}
+
+/* In-world personal books sit on the bag rim, not in the game-settings menu. */
+.play-books{position:absolute;right:16px;top:-17px;z-index:8;display:flex;align-items:flex-start;gap:7px;pointer-events:auto}
+.book-prop,.collection-prop{display:flex;align-items:center;justify-content:center;gap:5px;min-height:34px;padding:3px 6px 3px 4px;background:#f5ecda;border:1px solid #99876c;border-radius:4px;color:#3e5147;font-weight:700;font-size:13px;box-shadow:1px 2px 2px #473b2725}
+.book-prop:hover,.collection-prop:hover{outline:2px solid #fdf3ce}
+.book-cover{display:grid;place-items:center;position:relative;width:24px;height:28px;background:#5e7c72;border:1px solid #3f5f52;border-radius:3px 2px 2px 3px;box-shadow:2px 2px 0 #d8c6a3,inset 3px 0 #385b52}
+.book-cover::after{position:absolute;content:'';left:6px;right:4px;bottom:4px;border-top:1px solid #dbcba5}
+.book-person{position:relative;display:block;background:#f2dfb0;width:10px;height:7px;border-radius:50% 50% 2px 2px;margin-top:6px}
+.book-person::before{content:'';position:absolute;top:-7px;left:2px;width:6px;height:6px;border-radius:50%;background:#f2dfb0}
+.recipe-book .book-cover{background:#a8724c;border-color:#815338;box-shadow:2px 2px 0 #d8c6a3,inset 3px 0 #815338}
+.book-recipe{font-size:17px;font-style:normal;color:#f4e2b9;line-height:1}
+.collection-prop{position:absolute;top:72px;left:10px;z-index:6;width:46px;min-height:53px;flex-direction:column;gap:1px;padding:3px;font-size:11px}
+.collection-art{display:block;width:25px;height:27px;border:2px solid #906b43;background:#f5dec0;position:relative;box-shadow:inset 0 -3px #b28b5f;border-radius:2px}
+.collection-art::before{content:'';position:absolute;top:9px;left:0;right:0;border-top:2px solid #906b43}
+.collection-art i,.collection-art b{position:absolute;left:6px;top:1px;width:9px;height:8px;background:#7e9d91;border-radius:50% 50% 25% 25%}
+.collection-art b{left:5px;top:12px;width:11px;height:9px;background:#c4a26d;border-radius:1px}
+.collection-prop[hidden]{display:none}
+.commission-actions{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.request-sheet .commission-actions button{white-space:nowrap}
+.delivery-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.delivery-reward{display:inline-flex;align-items:center;gap:5px;font-weight:800;color:#785819}
+.delivery-layout{display:grid;grid-template-columns:minmax(0,1fr) 166px;gap:15px;align-items:start}
+.delivery-layout .ship-items{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;max-height:43vh;overflow:auto}
+.ship-item{min-width:0}
+.ship-memory{font-size:12px;line-height:1.3;color:#53465e;border-top:1px solid #c8bb9e;padding-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.parcel-preview{display:grid;justify-items:center;text-align:center;gap:7px;padding:12px 9px;background:#e0cba1;border:1px solid #9f845b;min-height:180px;border-radius:5px}
+.parcel-slot{display:grid;place-items:center;width:86px;height:86px;border:2px dashed #b19365;border-radius:5px;background:#fbefd3;color:#a38a61;font-size:34px}
+.parcel-slot .game-art{width:72px;height:72px}
+.parcel-preview strong{font-size:14px;color:#4a4130}
+.parcel-preview small{font-size:12px;min-height:16px;color:#655844}
+.parcel-preview .send-parcel{justify-self:center;width:100%;min-width:0}
+.parcel-preview .send-parcel:disabled{opacity:.55}
+@media(max-width:750px){.play-books{right:8px;gap:4px}.book-prop{font-size:11px;padding:3px}.book-cover{width:20px;height:23px}.delivery-layout{grid-template-columns:minmax(0,1fr) 125px}.parcel-slot{width:68px;height:68px}.parcel-slot .game-art{width:56px;height:56px}}

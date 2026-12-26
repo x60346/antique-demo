@@ -120,3 +120,32 @@ test('commission ships while closed, from chosen exact item, without the request
  assert.equal(out.boards.cabin.slots[3].instanceId,'good1');
  assert.equal(confirmCommission(out,q).kind,'invalid');
 });
+test('in-person delivery accepts a new request and consumes only the selected eligible backpack item',()=>{
+ let s=go(newGame({legacy:true}),'commissioner');
+ s.boards.bag.slots[0]=makeInstance('B1','first',{source:'bay'});
+ s.boards.bag.slots[1]=makeInstance('B1','second',{source:'hut'});
+ s.boards.cabin.slots[4]=makeInstance('B1','cabin',{source:'bay'});
+ assert.equal(quoteCommission(s,{boardId:'cabin',index:4},commissions[0].id,'handover').kind,'invalid');
+ assert.equal(quoteCommission(s,{boardId:'bag',index:1},commissions[0].id).kind,'invalid');
+ const q=quoteCommission(s,{boardId:'bag',index:1},commissions[0].id,'handover');
+ assert.equal(q.kind,'commission-quote');
+ assert.equal(confirmCommission(closeShop(s).state,q).kind,'invalid');
+ assert.equal(s.commissionStatus,'available');
+ const r=confirmCommission(s,q);
+ assert.match(r.message,/交貨完成/);assert.equal(r.state.commissionStatus,'completed');
+ assert.equal(r.state.commissionerSeen,true);assert.equal(r.state.cash,s.cash+15);
+ assert.equal(r.state.boards.bag.slots[0].instanceId,'first');
+ assert.equal(r.state.boards.bag.slots[1],null);
+ assert.equal(r.state.boards.cabin.slots[4].instanceId,'cabin');
+ assert.equal(confirmCommission(r.state,q).kind,'invalid');
+});
+test('accepted commission supports both methods until requester leaves, then only post',()=>{
+ let s=go(newGame({legacy:true}),'commissioner');s=acceptCommission(s).state;
+ s.boards.bag.slots[2]=makeInstance('B1','good',{source:'hut'});
+ const ref={boardId:'bag',index:2},id=commissions[0].id;
+ const h=quoteCommission(s,ref,id,'handover'),p=quoteCommission(s,ref,id,'ship');
+ assert.equal(h.kind,'commission-quote');assert.equal(p.kind,'commission-quote');
+ s=closeShop(s).state;
+ assert.equal(confirmCommission(s,h).kind,'invalid');
+ assert.equal(confirmCommission(s,p).state.commissionStatus,'completed');
+});

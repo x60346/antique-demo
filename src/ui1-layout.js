@@ -44,7 +44,7 @@ function init() {
   const observeBoards=()=>{resize.disconnect();resize.observe(layout);resize.observe(test);boardRoot.querySelectorAll('.board').forEach(b=>resize.observe(b));schedule()};
   new MutationObserver(observeBoards).observe(boardRoot,{childList:true});
   observeBoards();mq.addEventListener('change',schedule);
-  document.getElementById('layout-test-open').addEventListener('click',()=>{
+  document.getElementById('layout-test-open')?.addEventListener('click',()=>{
     const bounds=layout.querySelector('[data-board="cabin"]')?.getBoundingClientRect();
     const bag=layout.querySelector('[data-board=bag]')?.getBoundingClientRect();
     test.style.height=Math.max(170,bounds?.height||Math.round(innerHeight*.40))+'px';

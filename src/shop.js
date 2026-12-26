@@ -101,23 +101,27 @@ export function acceptCommission(state,id=commission.id){
   if(!c||activeVisitor(state)?.id!==c.customerId||commissionStatus(state,id)!=='available')return invalid(state,'目前沒有可接受的委託。');
   return result(setCommissionStatus({...state,commissionerSeen:true},c,'accepted'),'commission','已接受「'+c.name+'」。');
 }
-export function quoteCommission(state,ref,id=commission.id){
+export function quoteCommission(state,ref,id=commission.id,mode='ship'){
   const c=commissions.find(c=>c.id===id);
-  if(!c||!onShip(state)||commissionStatus(state,id)!=='accepted')return invalid(state,'請先接受委託，並回船寄件。');
+  if(!c||!onShip(state)||!['ship','handover'].includes(mode))return invalid(state,'請在船上交付委託。');
+  const status=commissionStatus(state,id),inPerson=mode==='handover';
+  if(inPerson){
+    if(activeVisitor(state)?.id!==c.customerId||!['available','accepted'].includes(status)||ref?.boardId!=='bag')return invalid(state,'現場交貨需由委託人在場，並從背包選取物品。');
+  }else if(status!=='accepted')return invalid(state,'請先接受委託，並回船寄件。');
   const inst=ownedBoard(ref?.boardId)?at(state,ref):null;
   if(!inst||inst.locked||isRisky(inst)||inst.itemId!==c.itemId||(items[inst.itemId].level??null)!==c.level)return invalid(state,'需求不符：需要'+items[c.itemId].name+'。');
   if(!c.sources.includes(inst.source))return invalid(state,'來源不符：需要從'+c.description+'取得。');
-  return {kind:'commission-quote',commissionId:id,ref:{...ref},instanceId:inst.instanceId,price:c.price};
+  return {kind:'commission-quote',commissionId:id,mode,visitKey:inPerson?visitKey(state):null,ref:{...ref},instanceId:inst.instanceId,price:c.price};
 }
 export function confirmCommission(state,quote){
   if(quote?.kind!=='commission-quote')return invalid(state,'沒有待確認的委託交付。');
   const c=commissions.find(c=>c.id===(quote.commissionId??commission.id));
   if(!c)return invalid(state,'委託不存在。');
-  const fresh=quoteCommission(state,quote.ref,c.id);
-  if(fresh.kind!=='commission-quote'||fresh.instanceId!==quote.instanceId||fresh.price!==quote.price)return invalid(state,'交付條件已改變，請重新確認。');
+  const fresh=quoteCommission(state,quote.ref,c.id,quote.mode??'ship');
+  if(fresh.kind!=='commission-quote'||fresh.instanceId!==quote.instanceId||fresh.price!==quote.price||(fresh.mode==='handover'&&fresh.visitKey!==quote.visitKey))return invalid(state,'交付條件已改變，請重新確認。');
   const removed=discard(state,quote.ref);
   const souvenir=c.id===commission.id?{name:'收藏家的感謝明信片',icon:'✉️',note:'收藏家為尋回指定船模致謝。這是紀念物，不是販售庫存。'}:null;
-  return result(adjustPort(setCommissionStatus({...removed.state,cash:state.cash+fresh.price,sales:state.sales+1,shipCollection:souvenir?[...state.shipCollection,souvenir]:state.shipCollection},c,'completed'),{economy:3}),'commission','寄件完成：「'+c.name+'」，取得 '+fresh.price+' 金錢。');
+  return result(adjustPort(setCommissionStatus({...removed.state,cash:state.cash+fresh.price,sales:state.sales+1,commissionerSeen:true,shipCollection:souvenir?[...state.shipCollection,souvenir]:state.shipCollection},c,'completed'),{economy:3}),'commission',(fresh.mode==='handover'?'交貨完成：「':'寄件完成：「')+c.name+'」，取得 '+fresh.price+' 金錢。');
 }
 export function quoteUnpack(state,ref){
   if(!onShip(state)||!ownedBoard(ref?.boardId))return invalid(state,'請在船上整理貨物時拆包。');
