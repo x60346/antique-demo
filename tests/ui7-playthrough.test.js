@@ -1,0 +1,63 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {newGame,quoteBuy,confirmBuy,enterBay,enterLocation,gameDrop,setPacking,returnShip} from '../src/game.js';
+import {activeVisitor,visitOffers,nextVisitor,closeShop,openShop,quoteOffer,confirmOffer,quoteSale,confirmSale} from '../src/shop.js';
+import {at} from '../src/engine.js';
+import {journal} from '../src/world.js';
+import {encodeSave,decodeSave} from '../src/save.js';
+import {articleKey,editionArticles,unreadEditions} from '../src/support-view.js';
+import {askCargo,askIdentity,knownInquiry,identityRecord} from '../src/inquiry.js';
+const c=index=>({boardId:'cabin',index}),b=index=>({boardId:'bag',index}),e=index=>({boardId:'explore',index});
+const step=(s,result,kind)=>{assert.equal(result.kind,kind,result.message);return result.state;};
+const move=(s,from,to,kind='move')=>step(s,gameDrop(s,from,to),kind);
+const day=s=>openShop(s.open?closeShop(s).state:s).state;
+const seek=(s,predicate)=>{while(activeVisitor(s)&&!predicate(s))s=nextVisitor(s).state;return s;};
+const back=s=>returnShip(setPacking(s,true).state).state;
+test('30 new randomized games complete two purchase/exploration/sale cycles with genuine inventory, news and save reload',()=>{
+ for(let seed=1;seed<=30;seed++){
+  let s=newGame({seed});
+  s=seek(s,x=>activeVisitor(x).role==='賣家');
+  assert.ok(activeVisitor(s),'seller seed '+seed);
+  const offer=visitOffers(s).filter(x=>x.price<=s.cash).sort((a,b)=>a.price-b.price)[0];
+  assert.ok(offer);s=step(s,confirmOffer(s,quoteOffer(s,offer.offerId,'cabin')),'buy');
+  s=step(s,confirmBuy(s,quoteBuy(s,'bag','knife')),'buy');
+  s=step(s,enterBay(s),'enter');
+  s=move(s,b(0),e(10),'interact');
+  s=move(s,e(11),b(1));s=move(s,e(17),b(1),'merge');
+  assert.equal(at(s,b(1)).itemId,'R2');
+  s=back(s);s=seek(s,x=>quoteSale(x,b(1)).kind==='sale-quote');
+  if(!s.open)s=seek(day(s),x=>quoteSale(x,b(1)).kind==='sale-quote');
+  assert.ok(activeVisitor(s),'rope buyer seed '+seed);
+  s=step(s,confirmSale(s,quoteSale(s,b(1))),'sale');
+  if(s.day===1)s=day(s);
+  assert.ok(journal(s).some(n=>n.id==='wind'));
+  s=step(s,enterLocation(s,'warehouse'),'enter');s=move(s,e(33),b(1));
+  assert.equal(at(s,b(1)).itemId,'B1');s=back(s);
+  s=seek(s,x=>quoteSale(x,b(1)).kind==='sale-quote');
+  if(!s.open)s=seek(day(s),x=>quoteSale(x,b(1)).kind==='sale-quote');
+  assert.ok(activeVisitor(s),'boat buyer seed '+seed);
+  s=step(s,confirmSale(s,quoteSale(s,b(1))),'sale');
+  assert.equal(s.visits,2);assert.equal(s.sales,2);assert.equal(at(s,b(0)).itemId,'knife');
+  assert.deepEqual(decodeSave(encodeSave(s)).state,JSON.parse(JSON.stringify(s)));
+ }
+});
+test('read editions persist in the optional UI portion of schema 1; old saves and new publications stay readable',()=>{
+ let s=day(newGame({seed:6}));
+ const read=editionArticles(s,1).map(articleKey);
+ let restored=decodeSave(encodeSave(s,{seenNews:[...read,...read,'999:fake']}));
+ assert.deepEqual(restored.ui.seenNews,read);
+ assert.deepEqual(unreadEditions(restored.state,new Set(restored.ui.seenNews)),[2]);
+ const old=JSON.parse(encodeSave(s));delete old.ui.seenNews;
+ assert.deepEqual(decodeSave(JSON.stringify(old)).ui.seenNews,[]);
+ assert.deepEqual(decodeSave(JSON.stringify(old)).state,s);
+});
+test('one purchase removes only the purchased clue, not other offer or identity clues from the same visit',()=>{
+ let s=seek(newGame({legacy:true}),x=>activeVisitor(x).id==='secondhand');
+ const [a,b]=visitOffers(s);s=askCargo(s,a.offerId).state;s=askCargo(s,b.offerId).state;s=askIdentity(s,'records').state;
+ const reply=knownInquiry(s,b.instance.instanceId),identity=identityRecord(s).records;
+ s=confirmOffer(s,quoteOffer(s,a.offerId,'bag')).state;
+ assert.equal(knownInquiry(s,a.instance.instanceId),null);assert.equal(knownInquiry(s,b.instance.instanceId),reply);
+ assert.equal(identityRecord(s).records,identity);
+ s=decodeSave(encodeSave(s)).state;assert.equal(knownInquiry(s,b.instance.instanceId),reply);
+ s=nextVisitor(s).state;assert.deepEqual(identityRecord(s),{});assert.equal(knownInquiry(s,b.instance.instanceId),null);
+});

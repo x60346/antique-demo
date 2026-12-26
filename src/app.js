@@ -26,7 +26,7 @@ const seenNews=new Set();
 let hoverTimer=0, hoverAnchor=null, purchasePointer=null, offerPinned=false;
 let companionCursor=0,companionKey='';
 let startupMessage='';
-try{const saved=loadSave(localStorage);state=saved.state;toolsOpen=saved.ui.toolsOpen;guideHidden=saved.ui.guideHidden;startupMessage='已載入上次手動儲存的進度。';}catch(e){if(e.message!=='尚無本機存檔。')startupMessage='無法自動載入存檔：'+e.message;}
+try{const saved=loadSave(localStorage);state=saved.state;toolsOpen=saved.ui.toolsOpen;guideHidden=saved.ui.guideHidden;for(const key of saved.ui.seenNews??[])seenNews.add(key);startupMessage='已載入上次手動儲存的進度。';}catch(e){if(e.message!=='尚無本機存檔。')startupMessage='無法自動載入存檔：'+e.message;}
 const coords=el=>el?.closest('.slot')?{boardId:el.closest('.slot').dataset.boardId,index:Number(el.closest('.slot').dataset.index)}:null;
 const artImg=(category,name,cls='')=>{
  const sprite=atlasSprite(category,name);
@@ -716,7 +716,11 @@ function buyOffer(id,kind,board,index){
   const quote=kind==='tool'?quoteBuy(state,board,id,index):quoteOffer(state,id,board,index);
   if(quote.kind!==(kind==='tool'?'buy-quote':'offer-quote')){notify(quote.message,'error');return false;}
   const result=kind==='tool'?confirmBuy(state,quote):confirmOffer(state,quote);
-  if(result.kind!=='invalid')result.message+=' 已放入'+state.boards[board].name+'。';
+  if(result.kind!=='invalid'){
+    result.message+=' 已放入'+state.boards[board].name+'。';
+    // An inquiry about this particular offer belongs to its unfinished sale.
+    if(kind==='offer'&&chatCargo===id){chatReply='';chatCargo=null;chatTopic='';}
+  }
   applyResult(result);return result.kind!=='invalid';
 }
 function attachOfferInteractions(root,kind){
@@ -762,6 +766,8 @@ $('read-toggle').addEventListener('click',()=>setReading(!reading));
 function showInquiry(result,topic,cargo=null){
  if(!result.reply)return;
  closeDetail();state=result.state;chatReply=result.reply;chatTopic=topic??'';chatCargo=cargo;
+ // Keep the current reply visible in the same dialogue panel.
+ $('chat-controls').hidden=false;$('chat-toggle').setAttribute('aria-expanded','true');
  const tray=document.querySelector('.visitor-grid'),scroll=tray.scrollTop;renderShop();tray.scrollTop=scroll;
  if(result.fresh)notify('✦ 得到新的線索','success');
 }
@@ -829,12 +835,12 @@ function refreshMenu(){
 }
 $('menu-open').addEventListener('click',()=>{if(reading||pointer?.dragging)return;refreshMenu();$('menu-dialog').showModal();});
 $('save-game').addEventListener('click',()=>{
-  try{storeSave(localStorage,state,{guideHidden,toolsOpen});refreshMenu();$('save-error').textContent='已儲存目前進度。';notify('已儲存本機進度。','success');}
+  try{storeSave(localStorage,state,{guideHidden,toolsOpen,seenNews:[...seenNews]});refreshMenu();$('save-error').textContent='已儲存目前進度。';notify('已儲存本機進度。','success');}
   catch(e){$('save-error').textContent='儲存失敗：'+e.message;}
 });
 function restoreGame(newState,ui={}){
   if(reading)setReading(false);
-  state=newState;seenNews.clear();guideHidden=!!ui.guideHidden;toolsOpen=!!ui.toolsOpen&&state.scene==='shop';
+  state=newState;seenNews.clear();for(const key of ui.seenNews??[])seenNews.add(key);guideHidden=!!ui.guideHidden;toolsOpen=!!ui.toolsOpen&&state.scene==='shop';
   selected=null;closeDetail();pointer=null;purchasePointer=null;targetRef=null;chatKey=null;lastRead=null;
   $('ghost')?.remove();$('drop-preview').hidden=true;
   renderBoards();

@@ -36,9 +36,11 @@ function validate(s){
   if(s.inquiries!==undefined&&(!object(s.inquiries)||!object(s.inquiries.items)||!object(s.inquiries.visits)||!Object.values(s.inquiries.items).every(v=>typeof v==='string')||!Object.values(s.inquiries.visits).every(v=>object(v)&&Object.values(v).every(x=>typeof x==='string'))))throw Error('詢問紀錄不完整。');
   return s;
 }
+// Optional UI metadata: old schema-1 saves remain valid and are never rewritten on load.
+const readUi=(ui,state)=>({guideHidden:!!ui?.guideHidden,toolsOpen:state.scene==='shop'&&!!ui?.toolsOpen,seenNews:[...new Set((Array.isArray(ui?.seenNews)?ui.seenNews:[]).filter(key=>state.news.some(n=>n&&n.day+':'+n.id===key)))]});
 export function encodeSave(state,ui={},now=new Date()){
   validate(state);
-  return JSON.stringify({schema:1,savedAt:now.toISOString(),state,ui:{guideHidden:!!ui.guideHidden,toolsOpen:state.scene==='shop'&&!!ui.toolsOpen}});
+  return JSON.stringify({schema:1,savedAt:now.toISOString(),state,ui:readUi(ui,state)});
 }
 export function decodeSave(raw){
   if(typeof raw!=='string')throw Error('尚無本機存檔。');
@@ -46,7 +48,7 @@ export function decodeSave(raw){
   if(!object(record)||record.schema!==1||typeof record.savedAt!=='string'||!Number.isFinite(Date.parse(record.savedAt)))throw Error('存檔版本不相容。');
   validate(record.state);
   const state=rememberVisitor({...record.state,inquiries:record.state.inquiries?.visit===record.state.day+':'+record.state.visitorIndex?record.state.inquiries:{items:{},visits:{}}});
-  return {...record,state,ui:{guideHidden:!!record.ui?.guideHidden,toolsOpen:record.state.scene==='shop'&&!!record.ui?.toolsOpen}};
+  return {...record,state,ui:readUi(record.ui,state)};
 }
 export function storeSave(storage,state,ui,now){
   const raw=encodeSave(state,ui,now);storage.setItem(SAVE_KEY,raw);return decodeSave(raw);
